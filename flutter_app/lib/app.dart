@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'router/app_router.dart';
+import 'core/lone_config.dart';
 import 'core/theme.dart';
+import 'router/app_router.dart';
 
 // NOTE: languageProvider is intentionally NOT watched here.
 // Watching it at the MaterialApp level would rebuild the entire router/widget
@@ -15,7 +16,7 @@ class RetroCamApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
     return MaterialApp.router(
-      title: 'DAZZ',
+      title: LoneConfig.appName,
       theme: AppTheme.darkTheme,
       routerConfig: router,
       debugShowCheckedModeBanner: false,

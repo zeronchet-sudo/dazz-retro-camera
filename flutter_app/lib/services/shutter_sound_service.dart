@@ -19,6 +19,12 @@ enum ShutterSoundType {
 const _kCameraToSound = <String, ShutterSoundType>{
   'grd_r':     ShutterSoundType.mechanical,
   'bw_classic': ShutterSoundType.mechanical,
+  'lone_portra':    ShutterSoundType.mechanical,
+  'lone_gold':      ShutterSoundType.mechanical,
+  'lone_ccd_04':    ShutterSoundType.ccd,
+  'lone_ccd_pro':   ShutterSoundType.ccd,
+  'lone_inst_sq':   ShutterSoundType.instax,
+  'lone_inst_mini': ShutterSoundType.instax,
   'fxn_r':     ShutterSoundType.mechanical,
   'inst_sqc':  ShutterSoundType.instax,
   'inst_c':    ShutterSoundType.instax,

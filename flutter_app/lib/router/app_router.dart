@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../features/camera/camera_screen.dart';
 import '../features/gallery/gallery_screen.dart';
+import '../features/profile/profile_screen.dart';
 import '../features/settings/settings_screen.dart';
+import '../features/shell/lone_shell.dart';
 import '../features/subscription/subscription_screen.dart';
 
 // 路由路径常量
@@ -10,6 +12,7 @@ abstract class AppRoutes {
   static const camera = '/';
   static const cameraLaunch = '/camera';
   static const gallery = '/gallery';
+  static const profile = '/profile';
   static const settings = '/settings';
   static const subscription = '/subscription';
 }
@@ -18,21 +21,48 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: AppRoutes.camera,
     routes: [
-      GoRoute(
-        path: AppRoutes.camera,
-        builder: (context, state) => CameraScreen(
-          initialCameraId: state.uri.queryParameters['cameraId'],
-        ),
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return LoneShell(navigationShell: navigationShell);
+        },
+        branches: [
+          // Tab 1: 相机
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.camera,
+                builder: (context, state) => CameraScreen(
+                  initialCameraId: state.uri.queryParameters['cameraId'],
+                ),
+              ),
+            ],
+          ),
+          // Tab 2: 作品（暗房相册）
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.gallery,
+                builder: (context, state) => const GalleryScreen(),
+              ),
+            ],
+          ),
+          // Tab 3: 我的
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: AppRoutes.profile,
+                builder: (context, state) => const ProfileScreen(),
+              ),
+            ],
+          ),
+        ],
       ),
+      // 保留原有深链与独立推入页面路由，避免破坏现有跳转
       GoRoute(
         path: AppRoutes.cameraLaunch,
         builder: (context, state) => CameraScreen(
           initialCameraId: state.uri.queryParameters['cameraId'],
         ),
-      ),
-      GoRoute(
-        path: AppRoutes.gallery,
-        builder: (context, state) => const GalleryScreen(),
       ),
       GoRoute(
         path: AppRoutes.settings,

@@ -1,5 +1,5 @@
 // camera_registry.dart
-// Central registry for all available cameras.
+// Central registry for all available lone cameras.
 // Each camera is loaded from its JSON asset file.
 
 import 'package:flutter/services.dart';
@@ -10,7 +10,7 @@ class CameraEntry {
   final String id;
   final String name;
   final String assetPath;
-  final String category; // 'ccd' | 'film' | 'digital' | 'instant' | 'creative'
+  final String category; // 'film' | 'ccd' | 'instant'
   final String? focalLengthLabel;
   final bool premium;
   final int sortOrder;
@@ -42,207 +42,111 @@ class CameraEntry {
   });
 }
 
-/// 默认相机排序（用户未自定义时使用，重置时恢复此顺序）
-/// 顺序：FXN-R, CPM35, Inst C, U300, CCD-R, D Classic, GRD-R, FQS, BW Classic, Inst SQC
+/// lone 默认相机排序：先展示 3 台免费验证主力机（PORTRA / CCD 04 / INST SQ），再展示 3 台 PRO 机型
 const List<String> kDefaultCameraOrder = [
-  'fxn_r',
-  'cpm35',
-  'inst_c',
-  'u300',
-  'ccd_r',
-  'd_classic',
-  'grd_r',
-  'fqs',
-  'bw_classic',
-  'inst_sqc',
+  'lone_portra',
+  'lone_ccd_04',
+  'lone_inst_sq',
+  'lone_gold',
+  'lone_ccd_pro',
+  'lone_inst_mini',
 ];
 
 /// Widget / 快捷启动默认相机顺序。
-/// 对应展示名称：FXN R / CPM35 / INST SQC / GRD R / CCD R / BW
 const List<String> kWidgetLaunchCameraOrder = [
-  'fxn_r',
-  'cpm35',
-  'inst_sqc',
-  'grd_r',
-  'ccd_r',
-  'bw_classic',
+  'lone_portra',
+  'lone_ccd_04',
+  'lone_inst_sq',
+  'lone_gold',
+  'lone_ccd_pro',
+  'lone_inst_mini',
 ];
 
-/// All registered cameras. Add new cameras here.
+/// lone 首批 3 大品类、6 台原创虚拟相机
 const List<CameraEntry> kAllCameras = [
+  // ── 胶片系列（Film）────────────────────────────────────────────────────────
   CameraEntry(
-    id: 'fxn_r',
-    name: 'FXN R',
-    assetPath: 'assets/cameras/fxn_r.json',
+    id: 'lone_portra',
+    name: 'PORTRA',
+    assetPath: 'assets/cameras/lone_portra.json',
     category: 'film',
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 10,
-    iconPath: 'assets/thumbnails/cameras/fxn_r_icon.jpg',
-    description: '模拟 Fujifilm 胶片机质感，暖调色彩，颗粒感丰富。',
-    tags: ['胶片', '暖调', '颗粒', 'Fujifilm'],
-    samplePhotos: [
-      'assets/samples/fxn_r_sample_1.jpg',
-      'assets/samples/fxn_r_sample_2.jpg',
-      'assets/samples/fxn_r_sample_3.jpg',
-    ],
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
+    description: '温暖自然、柔和肤色、细腻颗粒，日常人像与静物首选。',
+    tags: ['胶片', '温暖', '柔和肤色', '细腻颗粒'],
   ),
   CameraEntry(
-    id: 'cpm35',
-    name: 'CPM35',
-    assetPath: 'assets/cameras/cpm35.json',
+    id: 'lone_gold',
+    name: 'GOLD',
+    assetPath: 'assets/cameras/lone_gold.json',
     category: 'film',
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 20,
     iconPath: 'assets/thumbnails/cameras/cpm35_icon.jpg',
-    description:
-        'Kodak Gold 200 / ColorPlus 200 风格，暖色复古，轻颗粒，干净出片。90s 傻瓜机日常胶片质感，旅行、街拍、人像通吃。',
-    tags: ['胶片', '暖色', '复古', 'Kodak', '35mm', '傻瓜机', '日常'],
-    samplePhotos: [
-      'assets/samples/fxn_r_sample_1.jpg',
-      'assets/samples/fxn_r_sample_2.jpg',
-      'assets/samples/fxn_r_sample_3.jpg',
-    ],
+    description: '暖金街拍色调、中等对比度、明显银盐颗粒与轻微漏光。',
+    tags: ['胶片', '暖金', '街拍', '免费'],
   ),
+
+  // ── CCD 系列 ──────────────────────────────────────────────────────────────
   CameraEntry(
-    id: 'inst_c',
-    name: 'INST C',
-    assetPath: 'assets/cameras/inst_c.json',
-    category: 'instant',
-    focalLengthLabel: '60mm',
+    id: 'lone_ccd_04',
+    name: 'CCD 04',
+    assetPath: 'assets/cameras/lone_ccd_04.json',
+    category: 'ccd',
+    focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 30,
-    iconPath: 'assets/thumbnails/cameras/inst_c_icon.png',
-    description: '彩色拍立得风格，饱和鲜艳，复古彩色边框加持。',
-    tags: ['彩色', '饱和', '边框', '拍立得'],
-    samplePhotos: [
-      'assets/samples/inst_c_sample_1.jpg',
-      'assets/samples/inst_c_sample_2.jpg',
-      'assets/samples/inst_c_sample_3.jpg',
-    ],
+    iconPath: 'assets/thumbnails/cameras/ccd_r_icon.jpg',
+    description: '冷调高反差千禧数码质感，带轻微锐化、色散与直闪氛围。',
+    tags: ['CCD', '冷调', '高反差', '直闪'],
   ),
   CameraEntry(
-    id: 'u300',
-    name: 'U300',
-    assetPath: 'assets/cameras/u300.json',
-    category: 'film',
-    focalLengthLabel: '32mm',
+    id: 'lone_ccd_pro',
+    name: 'CCD PRO',
+    assetPath: 'assets/cameras/lone_ccd_pro.json',
+    category: 'ccd',
+    focalLengthLabel: '38mm',
     premium: false,
     sortOrder: 40,
-    iconPath: 'assets/thumbnails/cameras/u300_icon.jpg',
-    description: '一次性相机质感，轻微漏光，边角暗角，胶片颗粒感强烈。',
-    tags: ['一次性', '漏光', '颗粒', '胶片'],
-    samplePhotos: [
-      'assets/samples/u300_sample_1.jpg',
-      'assets/samples/u300_sample_2.jpg',
-      'assets/samples/u300_sample_3.jpg',
-    ],
+    iconPath: 'assets/thumbnails/cameras/d_classic_icon.jpg',
+    description: '略带暖黄的早期数码感，柔和锐化与克制噪点。',
+    tags: ['CCD', '暖黄', '早期数码', '免费'],
   ),
+
+  // ── 拍立得系列（Instant）───────────────────────────────────────────────────
   CameraEntry(
-    id: 'ccd_r',
-    name: 'CCD R',
-    assetPath: 'assets/cameras/ccd_r.json',
-    category: 'ccd',
+    id: 'lone_inst_sq',
+    name: 'INST SQ',
+    assetPath: 'assets/cameras/lone_inst_sq.json',
+    category: 'instant',
     focalLengthLabel: '35mm',
     premium: false,
     sortOrder: 50,
-    iconPath: 'assets/thumbnails/cameras/ccd_r_icon.jpg',
-    description: '2003-2006 早期 CCD 卡片机色调，蓝绿偏色，噪点明显，CCD 味重。',
-    tags: ['CCD', '蓝绿', '噪点', '早期数码', '2003'],
-    samplePhotos: [
-      'assets/samples/ccd_m_sample_1.jpg',
-      'assets/samples/ccd_m_sample_2.jpg',
-      'assets/samples/ccd_m_sample_3.jpg',
-    ],
+    iconPath: 'assets/thumbnails/cameras/inst_sq_icon.jpg',
+    description: '1:1 正方形经典白边相纸（底部留宽），微褪色复古感。',
+    tags: ['拍立得', '1:1', '白边相纸', '微褪色'],
   ),
   CameraEntry(
-    id: 'd_classic',
-    name: 'D Classic',
-    assetPath: 'assets/cameras/d_classic.json',
-    category: 'digital',
-    focalLengthLabel: '38mm',
-    premium: false,
-    sortOrder: 60,
-    iconPath: 'assets/thumbnails/cameras/d_classic_icon.jpg',
-    description: '经典数码相机色彩风格，自然还原，日常随拍利器。',
-    tags: ['自然', '日常', '清晰', '数码'],
-    samplePhotos: [
-      'assets/samples/d_classic_sample_1.jpg',
-      'assets/samples/d_classic_sample_2.jpg',
-      'assets/samples/d_classic_sample_3.jpg',
-    ],
-  ),
-  CameraEntry(
-    id: 'grd_r',
-    name: 'GRD R',
-    assetPath: 'assets/cameras/grd_r.json',
-    category: 'ccd',
-    focalLengthLabel: '28mm',
-    premium: false,
-    sortOrder: 70,
-    iconPath: 'assets/thumbnails/cameras/grd_r_icon.jpg',
-    description: '经典 GR 数码相机风格，锐利通透，街头纪实首选。',
-    tags: ['街头', '纪实', '锐利', 'CCD'],
-    samplePhotos: [
-      'assets/samples/grd_r_sample_1.jpg',
-      'assets/samples/grd_r_sample_2.jpg',
-      'assets/samples/grd_r_sample_3.jpg',
-    ],
-  ),
-  CameraEntry(
-    id: 'fqs',
-    name: 'FQS',
-    assetPath: 'assets/cameras/fqs.json',
-    category: 'film',
-    focalLengthLabel: '50mm',
-    premium: false,
-    sortOrder: 80,
-    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
-    description:
-        'Fuji Superia 400 + Kodak Portra 400 双胶卷融合，柔和绿调，肤色自然，颗粒感明显。2000年代 35mm SLR 经典质感。',
-    tags: ['胶片', '绿调', '柔和', 'Fuji', 'Kodak', '35mm', 'SLR'],
-    samplePhotos: [
-      'assets/samples/fxn_r_sample_1.jpg',
-      'assets/samples/fxn_r_sample_2.jpg',
-      'assets/samples/fxn_r_sample_3.jpg',
-    ],
-  ),
-  CameraEntry(
-    id: 'bw_classic',
-    name: 'BW Classic',
-    assetPath: 'assets/cameras/bw_classic.json',
-    category: 'film',
-    focalLengthLabel: '35mm',
-    premium: false,
-    sortOrder: 90,
-    iconPath: 'assets/thumbnails/cameras/bw_classic_icon.jpg',
-    description: '黑白胶片经典模拟，高对比度，光影层次极致表达。',
-    tags: ['黑白', '高对比', '经典', '胶片'],
-    samplePhotos: [
-      'assets/samples/bw_classic_sample_1.jpg',
-      'assets/samples/bw_classic_sample_2.jpg',
-      'assets/samples/bw_classic_sample_3.jpg',
-    ],
-  ),
-  CameraEntry(
-    id: 'inst_sqc',
-    name: 'INST SQC',
-    assetPath: 'assets/cameras/inst_sqc.json',
+    id: 'lone_inst_mini',
+    name: 'INST MINI',
+    assetPath: 'assets/cameras/lone_inst_mini.json',
     category: 'instant',
     focalLengthLabel: '35mm',
     premium: false,
-    sortOrder: 100,
-    iconPath: 'assets/thumbnails/cameras/inst_sq_icon.jpg',
-    description: '方形构图拍立得风格，复古边框，即拍即得的温暖感。',
-    tags: ['方形', '边框', '复古', '拍立得'],
-    samplePhotos: [
-      'assets/samples/sqc_sample_1.jpg',
-      'assets/samples/sqc_sample_2.jpg',
-      'assets/samples/sqc_sample_3.jpg',
-    ],
+    sortOrder: 60,
+    iconPath: 'assets/thumbnails/cameras/inst_c_icon.png',
+    description: '3:4 竖版经典白边相纸（底部留宽），清透日系空气感。',
+    tags: ['拍立得', '3:4', '白边相纸', '日系', '免费'],
   ),
 ];
+
+/// 按三大核心品类过滤相机列表（film / ccd / instant）
+List<CameraEntry> camerasByCategory(String category) {
+  return kAllCameras.where((e) => e.category == category).toList(growable: false);
+}
 
 /// Load a full CameraDefinition by camera id.
 Future<CameraDefinition> loadCamera(String cameraId) async {

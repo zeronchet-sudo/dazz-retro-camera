@@ -46,7 +46,7 @@ class AppPrefs {
     this.shutterSoundEnabled = true,
     this.shutterVibrationEnabled = true,
     this.lastCameraId =
-        'fxn_r', // FIX: const default (kDefaultCameraOrder[0] is not const-evaluable)
+        'lone_portra', // lone default camera (kDefaultCameraOrder[0] is not const-evaluable)
     this.mirrorFrontCamera = true,
     this.mirrorBackCamera = false,
     this.renderStyleMode = RenderStyleMode.replica,
