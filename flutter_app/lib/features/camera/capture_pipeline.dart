@@ -1032,21 +1032,38 @@ class CapturePipeline {
           ? canvasW.toInt()
           : canvasH.toInt();
 
-      final jpegBytes = await _encodeJpeg(
+      var jpegBytes = await _encodeJpeg(
         byteData.buffer.asUint8List(),
         finalW,
         finalH,
         quality: jpegQuality,
       );
+      var outFinalW = finalW;
+      var outFinalH = finalH;
+      if (LoneWatermarkRenderer.isLoneCamera(camera.id)) {
+        final loneShowDate =
+            selectedWatermarkId.isNotEmpty && selectedWatermarkId != 'none';
+        jpegBytes = await LoneWatermarkRenderer.applyToJpeg(
+          inputBytes: jpegBytes,
+          cameraId: camera.id,
+          showDateText: loneShowDate,
+          jpegQuality: jpegQuality,
+        );
+        final dims = _readJpegDimensions(jpegBytes);
+        if (dims != null) {
+          outFinalW = dims[0];
+          outFinalH = dims[1];
+        }
+      }
       if (gpuOutputPath != null) {
         try {
           File(gpuOutputPath).deleteSync();
         } catch (_) {}
       }
       debugPrint(
-          '[CapturePipeline] output: ${finalW}x${finalH}, bytes=${jpegBytes.length}');
+          '[CapturePipeline] output: ${outFinalW}x${outFinalH}, bytes=${jpegBytes.length}');
       return CaptureResult(
-          bytes: jpegBytes, outputWidth: finalW, outputHeight: finalH);
+          bytes: jpegBytes, outputWidth: outFinalW, outputHeight: outFinalH);
     } catch (e, st) {
       debugPrint('[CapturePipeline] Error: $e\n$st');
       return null;

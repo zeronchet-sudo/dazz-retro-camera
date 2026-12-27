@@ -317,9 +317,12 @@ Future<CameraDefinition> loadCameraDefinition(String cameraId) async {
   _cameraCache[cameraId] = def;
   return def;
 }
-Future<CameraDefinition> loadCamera(String cameraId) =>
-    loadCameraDefinition(cameraId);
+
 /// Clears the in-memory camera definition cache.
 void clearCameraCache() {
   _cameraCache.clear();
 }
+
+/// Backward-compatible alias for `loadCameraDefinition`.
+Future<CameraDefinition> loadCamera(String cameraId) =>
+    loadCameraDefinition(cameraId);

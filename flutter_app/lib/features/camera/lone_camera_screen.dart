@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:permission_handler/permission_handler.dart';
+import 'package:sensors_plus/sensors_plus.dart';
 
 import '../../core/lone_config.dart';
 import '../../core/theme.dart';
@@ -39,10 +40,15 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   bool _resuming = false;
   bool _deckOpen = false;
   String _paperStyle = 'white';
+  double _zoom = 1.0;
+  double _ev = 0.0;
+  double _flipTurns = 0.0;
+  int _deviceQuarter = 0;
+  StreamSubscription<AccelerometerEvent>? _accelSub;
 
   static const _ratioOrderByCategory = <String, List<String>>{
-    'film': ['ratio_3_2', 'ratio_4_3', 'ratio_1_1', 'ratio_16_9'],
-    'ccd': ['ratio_4_3', 'ratio_3_2', 'ratio_1_1', 'ratio_16_9'],
+    'film': ['ratio_4_3', 'ratio_1_1'],
+    'ccd': ['ratio_4_3', 'ratio_3_2'],
     'instant': ['ratio_1_1', 'ratio_3_4', 'ratio_4_3'],
   };
 
@@ -50,11 +56,35 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    _startOrientationListener();
     WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrap());
+  }
+
+  void _startOrientationListener() {
+    _accelSub = accelerometerEventStream(
+      samplingPeriod: const Duration(milliseconds: 220),
+    ).listen((AccelerometerEvent event) {
+      final absX = event.x.abs();
+      final absY = event.y.abs();
+      const double kPrimaryThreshold = 5.5;
+      const double kDominanceRatio = 2.0;
+      int newQuarter;
+      if (absY > absX && absY > kPrimaryThreshold && absY > absX * kDominanceRatio) {
+        newQuarter = event.y > 0 ? 0 : 2;
+      } else if (absX > absY && absX > kPrimaryThreshold && absX > absY * kDominanceRatio) {
+        newQuarter = event.x > 0 ? 3 : 1;
+      } else {
+        return;
+      }
+      if (newQuarter != _deviceQuarter && mounted) {
+        setState(() => _deviceQuarter = newQuarter);
+      }
+    }, onError: (_) {});
   }
 
   @override
   void dispose() {
+    _accelSub?.cancel();
     _countdownTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -236,7 +266,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
       if (mounted) setState(() => _showFlash = false);
     });
 
-    final result = await ref.read(cameraAppProvider.notifier).takePhoto();
+    final result = await ref.read(cameraAppProvider.notifier).takePhoto(deviceQuarter: _deviceQuarter);
     if (!mounted) return;
     if (result != null) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -249,7 +279,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
           duration: const Duration(milliseconds: 1100),
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(4),
+            borderRadius: BorderRadius.circular(999),
             side: const BorderSide(color: AppTheme.hairlineColor, width: 0.6),
           ),
         ),
@@ -312,6 +342,264 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     ('frosted', '毛玻璃', Color(0xFFE7ECEF)),
   ];
 
+  void _setHardwareZoom(double z) {
+    HapticFeedback.selectionClick();
+    setState(() => _zoom = z);
+    ref.read(cameraAppProvider.notifier).setZoom(z);
+  }
+
+  void _stepHardwareEv(double delta) {
+    HapticFeedback.selectionClick();
+    final next = ((_ev + delta).clamp(-2.0, 2.0) * 10).round() / 10;
+    setState(() => _ev = next);
+    ref.read(cameraAppProvider.notifier).setExposure(next);
+  }
+
+  void _showRatioPicker(CameraAppState st, String category) {
+    final ratios = _ratioOrderByCategory[category] ?? _ratioOrderByCategory['film']!;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141414),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '选择画面比例',
+                style: TextStyle(
+                  color: AppTheme.primaryColor,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 10,
+                runSpacing: 10,
+                children: ratios.map((rid) {
+                  final active = st.activeRatioId == rid;
+                  final label = _ratioLabel(rid, category);
+                  return GestureDetector(
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      ref.read(cameraAppProvider.notifier).selectRatioAndSync(rid);
+                      Navigator.of(ctx).pop();
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 10),
+                      decoration: BoxDecoration(
+                        color: active
+                            ? const Color(0xFF23201B)
+                            : const Color(0xFF1C1C1C),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: active
+                              ? AppTheme.accentColor
+                              : AppTheme.hairlineColor,
+                        ),
+                      ),
+                      child: Text(
+                        label,
+                        style: TextStyle(
+                          color: active
+                              ? AppTheme.accentColor
+                              : AppTheme.primaryColor,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showWatermarkSheet(CameraAppState st, bool wmOn) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF141414),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(14)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '水印与画框',
+                style: TextStyle(
+                  color: AppTheme.primaryColor,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        ref
+                            .read(cameraAppProvider.notifier)
+                            .selectWatermark('date_amber');
+                        Navigator.of(ctx).pop();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: wmOn
+                              ? const Color(0xFF23201B)
+                              : const Color(0xFF1C1C1C),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: wmOn
+                                ? AppTheme.accentColor
+                                : AppTheme.hairlineColor,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '开启水印 / 边标',
+                            style: TextStyle(
+                              color: wmOn
+                                  ? AppTheme.accentColor
+                                  : AppTheme.primaryColor,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        ref
+                            .read(cameraAppProvider.notifier)
+                            .selectWatermark('none');
+                        Navigator.of(ctx).pop();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          color: !wmOn
+                              ? const Color(0xFF23201B)
+                              : const Color(0xFF1C1C1C),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: !wmOn
+                                ? AppTheme.accentColor
+                                : AppTheme.hairlineColor,
+                          ),
+                        ),
+                        child: Center(
+                          child: Text(
+                            '关闭水印',
+                            style: TextStyle(
+                              color: !wmOn
+                                  ? AppTheme.accentColor
+                                  : AppTheme.primaryColor,
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (_selectedCategory == 'instant') ...[
+                const SizedBox(height: 16),
+                const Text(
+                  '拍立得相纸颜色',
+                  style: TextStyle(color: AppTheme.warmGray, fontSize: 12.5),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _paperOptions.map((opt) {
+                    final (id, label, color) = opt;
+                    final active = _paperStyle == id;
+                    return GestureDetector(
+                      onTap: () {
+                        _selectPaperStyle(id);
+                        Navigator.of(ctx).pop();
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: active
+                              ? const Color(0xFF23201B)
+                              : const Color(0xFF1C1C1C),
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: active
+                                ? AppTheme.accentColor
+                                : AppTheme.hairlineColor,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: color,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: const Color(0x66FFFFFF),
+                                  width: 0.7,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Text(
+                              label,
+                              style: TextStyle(
+                                color: active
+                                    ? AppTheme.accentColor
+                                    : AppTheme.primaryColor,
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   void _selectPaperStyle(String style) {
     HapticFeedback.selectionClick();
     LoneWatermarkRenderer.instantPaperStyle = style;
@@ -337,7 +625,10 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     final categoryCameras = camerasByCategory(_selectedCategory);
     final wmOn = (st.activeWatermarkId ?? '').isNotEmpty &&
         st.activeWatermarkId != 'none';
-    final aspect = _ratioAspect(st.activeRatioId, category);
+    final rawAspect = _ratioAspect(st.activeRatioId, category);
+    // 以占满竖屏取景框面积为第一目标：长边永远贴合手机长边（4:3→3:4，3:2→2:3，1:1 保持不变）
+    // 横拍成片仍由 deviceQuarter 控制正置输出，预览水印随手机方向原地旋转 90°。
+    final aspect = rawAspect > 1.0 ? 1.0 / rawAspect : rawAspect;
 
     final categoryLabel = switch (category) {
       'ccd' => 'CCD',
@@ -368,24 +659,27 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                   const Spacer(),
                   _TopActionText(
                     label: _ratioLabel(st.activeRatioId, category),
-                    onTap: () => _cycleRatio(st),
+                    onTap: () => _showRatioPicker(st, category),
                   ),
                   const SizedBox(width: 16),
                   _TopActionText(
                     label: '水印',
                     icon: Icons.subtitles_outlined,
-                    activeDot: wmOn,
-                    onTap: () => _toggleWatermark(st),
+                    activeDot: false,
+                    onTap: () => _showWatermarkSheet(st, wmOn),
                   ),
-                  const SizedBox(width: 16),
-                  _TopActionText(
-                    label: _qualityLabel(st.sharpenLevel),
+                  const SizedBox(width: 12),
+                  _TopIconButton(
+                    icon: st.shutterSoundEnabled
+                        ? Icons.volume_up_outlined
+                        : Icons.volume_off_outlined,
+                    active: st.shutterSoundEnabled,
                     onTap: () {
                       HapticFeedback.selectionClick();
-                      notifier.cycleSharpen();
+                      notifier.setShutterSoundEnabled(!st.shutterSoundEnabled);
                     },
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   _TopIconButton(
                     icon: st.timerSeconds > 0
                         ? Icons.timer_outlined
@@ -419,19 +713,109 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
               child: Container(
                 width: double.infinity,
                 color: AppTheme.backgroundColor,
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-                child: Center(
-                  child: _LoneFramedViewfinder(
-                    cameraId: activeEntry.id,
-                    category: category,
-                    aspectRatio: aspect,
-                    sourceAspectRatio: camSvc.previewSourceAspectRatio,
-                    paperStyle: _paperStyle,
-                    showWatermark: wmOn,
-                    showFlash: _showFlash,
-                    countdown: _countdown,
-                    textureId: camSvc.isReady ? camSvc.textureId : null,
-                  ),
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    _LoneFramedViewfinder(
+                      cameraId: activeEntry.id,
+                      category: category,
+                      aspectRatio: aspect,
+                      sourceAspectRatio: camSvc.previewSourceAspectRatio,
+                      paperStyle: _paperStyle,
+                  deviceQuarter: _deviceQuarter,
+                      showWatermark: wmOn,
+                      showFlash: _showFlash,
+                      countdown: _countdown,
+                      textureId: camSvc.isReady ? camSvc.textureId : null,
+                    ),
+                    Positioned(
+                      bottom: 4,
+                      child: Container(
+                        height: 34,
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xCC111111),
+                          borderRadius: BorderRadius.circular(99),
+                          border: Border.all(
+                            color: const Color(0x28F2EFE9),
+                            width: 0.7,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final z in const [1.0, 1.5, 2.0])
+                              GestureDetector(
+                                onTap: () => _setHardwareZoom(z),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 9, vertical: 5),
+                                  decoration: BoxDecoration(
+                                    color: (_zoom - z).abs() < 0.05
+                                        ? const Color(0xFF2E2A24)
+                                        : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(99),
+                                  ),
+                                  child: Text(
+                                    z == 1.5 ? '1.5×' : '${z.toInt()}×',
+                                    style: TextStyle(
+                                      color: (_zoom - z).abs() < 0.05
+                                          ? AppTheme.accentColor
+                                          : AppTheme.warmGray,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            Container(
+                              width: 1,
+                              height: 14,
+                              margin: const EdgeInsets.symmetric(horizontal: 8),
+                              color: const Color(0x30F2EFE9),
+                            ),
+                            GestureDetector(
+                              onTap: () => _stepHardwareEv(-0.5),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 6),
+                                child: Text(
+                                  '−',
+                                  style: TextStyle(
+                                    color: AppTheme.accentColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            Text(
+                              'EV ${_ev > 0 ? '+' : ''}${_ev.toStringAsFixed(1)}',
+                              style: const TextStyle(
+                                color: AppTheme.primaryColor,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            GestureDetector(
+                              onTap: () => _stepHardwareEv(0.5),
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(horizontal: 6),
+                                child: Text(
+                                  '+',
+                                  style: TextStyle(
+                                    color: AppTheme.accentColor,
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
@@ -464,22 +848,8 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     label: '导入',
                     onTap: _importing ? null : () => _importAndDevelop(st),
                   ),
-                  const SizedBox(width: 8),
-                  _MiniOutlineBtn(
-                    label: '翻转镜头',
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      notifier.flipCamera();
-                    },
-                  ),
-                  const SizedBox(width: 8),
-                  _MiniOutlineBtn(
-                    label: _deckOpen ? '收起 ▾' : '相机 ▴',
-                    onTap: () {
-                      HapticFeedback.selectionClick();
-                      setState(() => _deckOpen = !_deckOpen);
-                    },
-                  ),
+
+
                 ],
               ),
             ),
@@ -515,7 +885,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                                 color: active
                                     ? const Color(0xFF23201B)
                                     : const Color(0xFF151515),
-                                borderRadius: BorderRadius.circular(6),
+                                borderRadius: BorderRadius.circular(14),
                                 border: Border.all(
                                   color: active
                                       ? AppTheme.accentColor
@@ -591,7 +961,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     ),
                   ),
                   SizedBox(
-                    height: 82,
+                    height: 96,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -626,14 +996,35 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  _MiniOutlineBtn(
-                    label: '作品',
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                  GestureDetector(
                     onTap: () {
                       HapticFeedback.selectionClick();
-                      context.go(AppRoutes.gallery);
+                      setState(() => _flipTurns += 0.5);
+                      notifier.flipCamera();
                     },
+                    child: Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: AppTheme.surfaceColor,
+                        border: Border.all(
+                          color: AppTheme.hairlineColor,
+                          width: 0.9,
+                        ),
+                      ),
+                      child: Center(
+                        child: AnimatedRotation(
+                          turns: _flipTurns,
+                          duration: const Duration(milliseconds: 340),
+                          curve: Curves.easeOutCubic,
+                          child: CustomPaint(
+                            size: const Size(24, 24),
+                            painter: _LoneFlipLensPainter(),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                   GestureDetector(
                     onTap: () => _onShutterPressed(st),
@@ -660,12 +1051,12 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     ),
                   ),
                   _MiniOutlineBtn(
-                    label: _soundLabel(category, st.shutterSoundEnabled),
+                    label: _deckOpen ? '收起 ▾' : '相机',
                     padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                        const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
                     onTap: () {
                       HapticFeedback.selectionClick();
-                      notifier.setShutterSoundEnabled(!st.shutterSoundEnabled);
+                      setState(() => _deckOpen = !_deckOpen);
                     },
                   ),
                 ],
@@ -678,6 +1069,9 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   }
 
   String _cameraSubtitle(CameraEntry entry) {
+    return entry.focalLengthLabel ?? '35mm';
+  }
+  String _unusedCameraSubtitle(CameraEntry entry) {
     return switch (entry.category) {
       'film' => '3:2/4:3/1:1/16:9 · 35mm',
       'ccd' => entry.id == 'lone_ccd_04'
@@ -799,16 +1193,17 @@ class _MiniOutlineBtn extends StatelessWidget {
       child: Container(
         padding: padding,
         decoration: BoxDecoration(
-          color: AppTheme.surfaceColor,
-          borderRadius: BorderRadius.circular(3),
-          border: Border.all(color: AppTheme.hairlineColor, width: 0.8),
+          color: const Color(0x14F2EFE9),
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: const Color(0x28F2EFE9), width: 0.8),
         ),
         child: Text(
           label,
           style: const TextStyle(
             color: AppTheme.primaryColor,
-            fontSize: 11,
-            letterSpacing: 0.6,
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+            letterSpacing: 0.4,
           ),
         ),
       ),
@@ -878,7 +1273,7 @@ class _LoneCameraCard extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
           color: AppTheme.surfaceColor,
-          borderRadius: BorderRadius.circular(3),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isActive ? AppTheme.primaryColor : AppTheme.hairlineColor,
             width: isActive ? 1.1 : 0.7,
@@ -919,6 +1314,7 @@ class _LoneFramedViewfinder extends StatelessWidget {
   final double aspectRatio;
   final double sourceAspectRatio;
   final String paperStyle;
+  final int deviceQuarter;
   final bool showWatermark;
   final bool showFlash;
   final int countdown;
@@ -930,6 +1326,7 @@ class _LoneFramedViewfinder extends StatelessWidget {
     required this.aspectRatio,
     required this.sourceAspectRatio,
     required this.paperStyle,
+    required this.deviceQuarter,
     required this.showWatermark,
     required this.showFlash,
     required this.countdown,
@@ -979,27 +1376,32 @@ class _LoneFramedViewfinder extends StatelessWidget {
               ),
             ),
           ),
-        // CCD 实时数码日期叠加
+        // CCD 实时数码日期叠加（随手机横竖握持原地旋转）
         if (category == 'ccd' && showWatermark)
           Positioned(
-            right: 12,
-            bottom: 10,
-            child: Text(
-              cameraId == 'lone_ccd_04'
-                  ? '$yyyy/$mm/$dd $hh:$mi'
-                  : '$yyyy.$mm.$dd',
-              style: TextStyle(
-                color: cameraId == 'lone_ccd_04'
-                    ? const Color(0xFF9EE7FF)
-                    : const Color(0xFFFFD966),
-                fontSize: 12,
-                fontFamily: 'monospace',
-                fontWeight: FontWeight.w600,
-                letterSpacing: 0.8,
-                shadows: const [
-                  Shadow(color: Color(0xE6000000), offset: Offset(1, 1)),
-                  Shadow(color: Color(0xE6000000), offset: Offset(-1, -1)),
-                ],
+            right: deviceQuarter == 1 ? null : 12,
+            left: deviceQuarter == 1 ? 12 : null,
+            bottom: deviceQuarter == 3 ? null : 10,
+            top: deviceQuarter == 3 ? 10 : null,
+            child: RotatedBox(
+              quarterTurns: deviceQuarter == 1 ? 1 : (deviceQuarter == 3 ? 3 : 0),
+              child: Text(
+                cameraId == 'lone_ccd_04'
+                    ? '$yyyy/$mm/$dd $hh:$mi'
+                    : '$yyyy.$mm.$dd',
+                style: TextStyle(
+                  color: cameraId == 'lone_ccd_04'
+                      ? const Color(0xFF9EE7FF)
+                      : const Color(0xFFFFD966),
+                  fontSize: 12,
+                  fontFamily: 'monospace',
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.8,
+                  shadows: const [
+                    Shadow(color: Color(0xE6000000), offset: Offset(1, 1)),
+                    Shadow(color: Color(0xE6000000), offset: Offset(-1, -1)),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1021,48 +1423,94 @@ class _LoneFramedViewfinder extends StatelessWidget {
     if (category == 'film') {
       final stock = cameraId == 'lone_portra' ? 'LONE 400' : cameraId == 'lone_gold' ? 'LONE 200' : cameraId.toUpperCase().replaceAll('_', ' ');
       final fmt = (aspectRatio > 0.9 && aspectRatio < 1.12) ? '120' : '135';
+      final isLand = deviceQuarter == 1 || deviceQuarter == 3;
+      final qTurns = deviceQuarter == 1 ? 1 : 3;
       return AspectRatio(
         aspectRatio: aspectRatio * 0.94,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
+          padding: isLand
+              ? const EdgeInsets.symmetric(horizontal: 6, vertical: 8)
+              : const EdgeInsets.symmetric(horizontal: 10, vertical: 18),
           decoration: BoxDecoration(
             color: const Color(0xFF050505),
-            border: Border.all(color: const Color(0xFF1F1E1B), width: 0.6),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0x28F2EFE9), width: 0.7),
           ),
-          child: Column(
-            children: [
-              SizedBox(
-                height: 16,
-                child: showWatermark
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text(stock, style: _rebateStyle),
-                          Text(fmt, style: _rebateStyle),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              Expanded(
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: liveView,
+          child: isLand
+              ? Row(
+                  children: [
+                    SizedBox(
+                      width: 18,
+                      child: showWatermark
+                          ? RotatedBox(
+                              quarterTurns: qTurns,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(deviceQuarter == 1 ? '▸ $yy$mm$dd' : stock, style: _rebateStyle),
+                                  Text(deviceQuarter == 1 ? '▸ $fmt' : fmt, style: _rebateStyle),
+                                ],
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: liveView,
+                      ),
+                    ),
+                    SizedBox(
+                      width: 18,
+                      child: showWatermark
+                          ? RotatedBox(
+                              quarterTurns: qTurns,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                children: [
+                                  Text(deviceQuarter == 1 ? stock : '▸ $yy$mm$dd', style: _rebateStyle),
+                                  Text(deviceQuarter == 1 ? fmt : '▸ $fmt', style: _rebateStyle),
+                                ],
+                              ),
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
+                )
+              : Column(
+                  children: [
+                    SizedBox(
+                      height: 16,
+                      child: showWatermark
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(stock, style: _rebateStyle),
+                                Text(fmt, style: _rebateStyle),
+                              ],
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: liveView,
+                      ),
+                    ),
+                    SizedBox(
+                      height: 16,
+                      child: showWatermark
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text('▸ $yy$mm$dd', style: _rebateStyle),
+                                Text('▸ $fmt', style: _rebateStyle),
+                              ],
+                            )
+                          : const SizedBox.shrink(),
+                    ),
+                  ],
                 ),
-              ),
-              SizedBox(
-                height: 16,
-                child: showWatermark
-                    ? Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Text('▸ $yy$mm$dd', style: _rebateStyle),
-                          Text('▸ $fmt', style: _rebateStyle),
-                        ],
-                      )
-                    : const SizedBox.shrink(),
-              ),
-            ],
-          ),
         ),
       );
     }
@@ -1078,7 +1526,10 @@ class _LoneFramedViewfinder extends StatelessWidget {
         aspectRatio: isSq ? 0.84 : 0.68,
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          color: paperBg,
+          decoration: BoxDecoration(
+            color: paperBg,
+            borderRadius: BorderRadius.circular(14),
+          ),
           child: Column(
             children: [
               Expanded(
@@ -1129,4 +1580,47 @@ class _LoneFramedViewfinder extends StatelessWidget {
     fontWeight: FontWeight.w500,
     letterSpacing: 1.3,
   );
+}
+
+
+/// lone 定制极简翻转镜头图标（双弧形旋转环 + 中心琥珀色光圈点）
+class _LoneFlipLensPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final r = size.width * 0.36;
+    final stroke = Paint()
+      ..color = AppTheme.primaryColor
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.55
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+
+    final rect = Rect.fromCircle(center: c, radius: r);
+    // Upper arc (left -> top -> right)
+    canvas.drawArc(rect, -2.55, 2.05, false, stroke);
+    // Lower arc (right -> bottom -> left)
+    canvas.drawArc(rect, 0.59, 2.05, false, stroke);
+
+    // Subtle directional arrow tips on right & left
+    final tipR = Offset(c.dx + r * 0.87, c.dy - r * 0.49);
+    final arrowR = Path()
+      ..moveTo(tipR.dx - 4.2, tipR.dy - 0.8)
+      ..lineTo(tipR.dx + 0.4, tipR.dy + 0.6)
+      ..lineTo(tipR.dx - 0.6, tipR.dy - 4.4);
+    canvas.drawPath(arrowR, stroke);
+
+    final tipL = Offset(c.dx - r * 0.87, c.dy + r * 0.49);
+    final arrowL = Path()
+      ..moveTo(tipL.dx + 4.2, tipL.dy + 0.8)
+      ..lineTo(tipL.dx - 0.4, tipL.dy - 0.6)
+      ..lineTo(tipL.dx + 0.6, tipL.dy + 4.4);
+    canvas.drawPath(arrowL, stroke);
+
+    // Center subtle amber lens dot (matches L-O-N-E wordmark accent!)
+    canvas.drawCircle(c, 2.3, Paint()..color = AppTheme.accentColor);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
