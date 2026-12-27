@@ -84,7 +84,7 @@ final _settingsProvider =
 // ─── 颜色常量 ─────────────────────────────────────────────────────────────────
 const _kBg = Color(0xFF000000);
 const _kCard = Color(0xFF1C1C1E);
-const _kRed = Color(0xFFE05A4B);
+const _kRed = Color(0xFFE5A558);
 const _kWhite = Colors.white;
 const _kGray = Color(0xFF8E8E93);
 const _kDivider = Color(0xFF3A3A3C);
@@ -275,28 +275,7 @@ class SettingsScreen extends ConsumerWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
                   children: [
-                    // 分组1：Dazz Pro + 恢复购买
-                    _SettingsGroup(
-                      children: [
-                        _SettingsRow(
-                          title: s.dazzPro,
-                          titleBold: true,
-                          trailing: const Icon(Icons.chevron_right,
-                              color: _kGray, size: 20),
-                          onTap: () {},
-                        ),
-                        _SettingsDivider(),
-                        _SettingsRow(
-                          title: s.restorePurchase,
-                          onTap: () async {
-                            await ref
-                                .read(subscriptionServiceProvider.notifier)
-                                .restorePurchases();
-                          },
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 24),
+
 
                     // 分组2：语言（带当前语言名称 + 选择器）
                     _SettingsGroup(
@@ -494,7 +473,7 @@ class SettingsScreen extends ConsumerWidget {
                             TextSpan(text: s.hashtagHint),
                             TextSpan(text: ' '),
                             const TextSpan(
-                              text: '#dazzcam',
+                              text: '#lonecam',
                               style: TextStyle(
                                 color: _kRed,
                                 fontWeight: FontWeight.w600,

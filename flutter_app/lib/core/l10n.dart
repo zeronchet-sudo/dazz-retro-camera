@@ -370,12 +370,12 @@ const Map<String, Map<AppLanguage, String>> _t = {
     AppLanguage.ko: '언어',
   },
   'dazzPro': {
-    AppLanguage.zhHans: 'Dazz Pro',
-    AppLanguage.zhHant: 'Dazz Pro',
-    AppLanguage.en: 'Dazz Pro',
-    AppLanguage.ms: 'Dazz Pro',
-    AppLanguage.ja: 'Dazz Pro',
-    AppLanguage.ko: 'Dazz Pro',
+    AppLanguage.zhHans: 'lone',
+    AppLanguage.zhHant: 'lone',
+    AppLanguage.en: 'lone',
+    AppLanguage.ms: 'lone',
+    AppLanguage.ja: 'lone',
+    AppLanguage.ko: 'lone',
   },
   'restorePurchase': {
     AppLanguage.zhHans: '恢复购买',

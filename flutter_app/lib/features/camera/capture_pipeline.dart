@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:image/image.dart' as img_lib;
 import '../../models/camera_definition.dart';
 import '../../models/watermark_styles.dart';
+import 'lone_watermark_renderer.dart';
 import 'preview_renderer.dart';
 
 /// 捕获后处理管线
@@ -45,12 +46,12 @@ class CapturePipeline {
   /// 输出图像最大边长（像素）。超过此値时等比缩小画布。
   /// 各清晰度档位的输出最大边长（像素）
   static const int kMaxDimLow = 1920; // 低画质：1920p 长边，~2MP
-  static const int kMaxDimMid = 2688; // 中画质：2688p 长边，明显高于低档且仍保持较好处理速度
+  static const int kMaxDimMid = 3264; // 中画质：2688p 长边，明显高于低档且仍保持较好处理速度
   static const int kMaxDimHigh = 4096; // 高画质：4K 长边，~12MP
   /// 各清晰度档位的 JPEG 编码质量
-  static const int kJpegQualityLow = 72; // 对齐竞品低画质 ~385 KB
-  static const int kJpegQualityMid = 84; // 中画质略提质量，拉开与低档差异
-  static const int kJpegQualityHigh = 90;
+  static const int kJpegQualityLow = 82; // 对齐竞品低画质 ~385 KB
+  static const int kJpegQualityMid = 92; // 中画质略提质量，拉开与低档差异
+  static const int kJpegQualityHigh = 95;
 
   CapturePipeline({required this.camera});
 
@@ -509,7 +510,10 @@ class CapturePipeline {
       String? watermarkFontFamily;
       int watermarkFontWeight = 400;
       double watermarkLetterSpacing = 0.0;
-      if (selectedWatermarkId.isNotEmpty && selectedWatermarkId != 'none') {
+      final isLoneCam = LoneWatermarkRenderer.isLoneCamera(camera.id);
+      final loneShowDate =
+          selectedWatermarkId.isNotEmpty && selectedWatermarkId != 'none';
+      if (!isLoneCam && loneShowDate) {
         final wmPresets = camera.modules.watermarks.presets;
         try {
           final wmOpt =
@@ -619,10 +623,26 @@ class CapturePipeline {
               effectiveQuarter: nativeEffectiveQuarter,
               jpegQuality: jpegQuality,
             );
+            var finalBytes = rotated.bytes;
+            var finalW = rotated.width;
+            var finalH = rotated.height;
+            if (isLoneCam) {
+              finalBytes = await LoneWatermarkRenderer.applyToJpeg(
+                inputBytes: finalBytes,
+                cameraId: camera.id,
+                showDateText: loneShowDate,
+                jpegQuality: jpegQuality,
+              );
+              final dims = _readJpegDimensions(finalBytes);
+              if (dims != null) {
+                finalW = dims[0];
+                finalH = dims[1];
+              }
+            }
             return CaptureResult(
-              bytes: rotated.bytes,
-              outputWidth: rotated.width,
-              outputHeight: rotated.height,
+              bytes: finalBytes,
+              outputWidth: finalW,
+              outputHeight: finalH,
             );
           }
           if (gpuProcessed) {
@@ -636,10 +656,26 @@ class CapturePipeline {
               effectiveQuarter: nativeEffectiveQuarter,
               jpegQuality: jpegQuality,
             );
+            var fbBytes = fallbackRotated.bytes;
+            var fbW = fallbackRotated.width;
+            var fbH = fallbackRotated.height;
+            if (isLoneCam) {
+              fbBytes = await LoneWatermarkRenderer.applyToJpeg(
+                inputBytes: fbBytes,
+                cameraId: camera.id,
+                showDateText: loneShowDate,
+                jpegQuality: jpegQuality,
+              );
+              final dims = _readJpegDimensions(fbBytes);
+              if (dims != null) {
+                fbW = dims[0];
+                fbH = dims[1];
+              }
+            }
             return CaptureResult(
-              bytes: fallbackRotated.bytes,
-              outputWidth: fallbackRotated.width,
-              outputHeight: fallbackRotated.height,
+              bytes: fbBytes,
+              outputWidth: fbW,
+              outputHeight: fbH,
             );
           }
         } catch (e) {

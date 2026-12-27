@@ -1,26 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../core/lone_config.dart';
 import '../../core/theme.dart';
 import '../../models/camera_registry.dart';
 import '../../router/app_router.dart';
-import '../../services/subscription_service.dart';
 import '../camera/camera_manager_screen.dart';
 import '../../widgets/lone_wordmark.dart';
 
 /// lone「我的」页面
-/// 极简列表布局：品牌状态、已解锁相机管理、会员订阅、基础设置、隐私政策与用户协议
-class ProfileScreen extends ConsumerWidget {
+/// 极简列表布局：品牌标识、相机管理、基础设置、隐私政策与用户协议
+class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final isPro = ref.watch(subscriptionServiceProvider);
+  Widget build(BuildContext context) {
     final totalCameras = kAllCameras.length;
-    final unlockedCount = isPro
-        ? totalCameras
-        : kAllCameras.where((c) => !c.premium).length;
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -34,52 +27,23 @@ class ProfileScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
         children: [
-          // 品牌标识与会员状态（扁平发丝线框，无渐变）
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 20),
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 22),
             decoration: BoxDecoration(
               color: AppTheme.surfaceColor,
               border: Border.all(color: AppTheme.hairlineColor, width: 0.8),
             ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const LoneWordmark(height: 24),
-                      const SizedBox(height: 6),
-                      Text(
-                        '全部免费 · 全部 $totalCameras 台相机已开放',
-                        style: const TextStyle(
-                          color: AppTheme.warmGray,
-                          fontSize: 12,
-                          letterSpacing: 0.4,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
-                    border: Border.all(
-                      color:
-                          isPro ? AppTheme.accentColor : AppTheme.hairlineColor,
-                      width: 0.8,
-                    ),
-                  ),
-                  child: Text(
-                    'FREE',
-                    style: TextStyle(
-                      color:
-                          isPro ? AppTheme.accentColor : AppTheme.warmGray,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 1.5,
-                    ),
+                const LoneWordmark(height: 24),
+                const SizedBox(height: 8),
+                Text(
+                  '胶片 · CCD · 拍立得  |  共 $totalCameras 台相机',
+                  style: const TextStyle(
+                    color: AppTheme.warmGray,
+                    fontSize: 12,
+                    letterSpacing: 0.4,
                   ),
                 ),
               ],
@@ -87,11 +51,11 @@ class ProfileScreen extends ConsumerWidget {
           ),
 
           const SizedBox(height: 28),
-          const _SectionLabel('相机与权益'),
+          const _SectionLabel('相机'),
           const SizedBox(height: 8),
           _ProfileRow(
-            title: '已解锁相机管理',
-            trailingText: '$unlockedCount / $totalCameras',
+            title: '相机管理',
+            trailingText: '$totalCameras 台',
             onTap: () {
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -99,13 +63,6 @@ class ProfileScreen extends ConsumerWidget {
                 ),
               );
             },
-          ),
-          const Divider(),
-          _ProfileRow(
-            title: '会员订阅',
-            trailingText: '全部免费',
-            accentTrailing: false,
-            onTap: () => context.push(AppRoutes.subscription),
           ),
 
           const SizedBox(height: 28),
@@ -125,10 +82,9 @@ class ProfileScreen extends ConsumerWidget {
             onTap: () => _showLegalSheet(
               context,
               title: '隐私政策',
-              body: 'lone 仅申请静态拍照必需的相机与相册读写权限，不申请麦克风或录音权限。'
-                  '所有照片均在设备本地 GPU 管线完成处理并直接保存至系统相册，'
-                  '我们不会上传或分析您的私人影像内容。\n\n'
-                  '（上架前请替换为正式在线隐私政策链接）',
+              body: 'lone 仅申请静态拍照必需的相机与相册读写权限，不申请麦克风、录音或定位权限。'
+                  '所有照片均在设备本地完成处理并直接保存至系统相册，'
+                  '不会上传或分析您的私人影像内容。',
             ),
           ),
           const Divider(),
@@ -137,10 +93,8 @@ class ProfileScreen extends ConsumerWidget {
             onTap: () => _showLegalSheet(
               context,
               title: '用户协议',
-              body: '感谢使用 lone。本应用为静态复古相机模拟器，提供胶片、CCD 与拍立得三类虚拟相机。'
-                  '订阅与买断权益通过 Apple App Store / Google Play 官方内购体系结算，'
-                  '您可在对应商店账户中随时管理或恢复购买。\n\n'
-                  '（上架前请替换为正式在线用户协议链接）',
+              body: '感谢使用 lone。本应用为静态复古相机模拟器，'
+                  '提供胶片、CCD 与拍立得三类虚拟相机，全部功能免费开放使用。',
             ),
           ),
 
@@ -232,13 +186,11 @@ class _SectionLabel extends StatelessWidget {
 class _ProfileRow extends StatelessWidget {
   final String title;
   final String? trailingText;
-  final bool accentTrailing;
   final VoidCallback onTap;
 
   const _ProfileRow({
     required this.title,
     this.trailingText,
-    this.accentTrailing = false,
     required this.onTap,
   });
 
@@ -263,10 +215,8 @@ class _ProfileRow extends StatelessWidget {
             if (trailingText != null) ...[
               Text(
                 trailingText!,
-                style: TextStyle(
-                  color: accentTrailing
-                      ? AppTheme.accentColor
-                      : AppTheme.warmGray,
+                style: const TextStyle(
+                  color: AppTheme.warmGray,
                   fontSize: 12,
                   letterSpacing: 0.4,
                 ),

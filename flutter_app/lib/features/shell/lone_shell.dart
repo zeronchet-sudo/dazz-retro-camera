@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/lone_config.dart';
 import '../../core/theme.dart';
 
 /// lone 极简底部三栏导航容器（相机 / 作品 / 我的）
 /// 设计原则：深黑底色、发丝线上边框、米白选中态、暖灰未选中态，无圆角胶囊与渐变
-class LoneShell extends StatelessWidget {
+class LoneShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
 
   const LoneShell({
@@ -13,16 +15,20 @@ class LoneShell extends StatelessWidget {
     required this.navigationShell,
   });
 
-  void _onTap(int index) {
+  void _onTap(WidgetRef ref, int index) {
     HapticFeedback.selectionClick();
+    final wasDifferent = index != navigationShell.currentIndex;
     navigationShell.goBranch(
       index,
       initialLocation: index == navigationShell.currentIndex,
     );
+    if (index == 0 && wasDifferent) {
+      ref.read(loneCameraResumeTickProvider.notifier).state++;
+    }
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final currentIndex = navigationShell.currentIndex;
 
     return Scaffold(
@@ -46,21 +52,21 @@ class LoneShell extends StatelessWidget {
                   icon: Icons.camera_outlined,
                   activeIcon: Icons.camera,
                   isActive: currentIndex == 0,
-                  onTap: () => _onTap(0),
+                  onTap: () => _onTap(ref, 0),
                 ),
                 _NavItem(
                   label: '作品',
                   icon: Icons.grid_view_outlined,
                   activeIcon: Icons.grid_view,
                   isActive: currentIndex == 1,
-                  onTap: () => _onTap(1),
+                  onTap: () => _onTap(ref, 1),
                 ),
                 _NavItem(
                   label: '我的',
                   icon: Icons.person_outline,
                   activeIcon: Icons.person,
                   isActive: currentIndex == 2,
-                  onTap: () => _onTap(2),
+                  onTap: () => _onTap(ref, 2),
                 ),
               ],
             ),

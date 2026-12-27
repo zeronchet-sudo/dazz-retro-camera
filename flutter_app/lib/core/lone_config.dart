@@ -1,3 +1,5 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 /// lone 产品品牌与核心品类配置
 abstract class LoneConfig {
   static const String appName = 'lone';
@@ -25,3 +27,6 @@ class LoneCategory {
     required this.labelEn,
   });
 }
+
+/// 用于底部标签切换回「相机」页时通知原生相机恢复预览，避免黑屏
+final loneCameraResumeTickProvider = StateProvider<int>((ref) => 0);

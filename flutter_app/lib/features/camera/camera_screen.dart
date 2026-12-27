@@ -49,7 +49,7 @@ const _kDarkGray = Color(0xFF1C1C1E);
 const _kLightGray = Color(0xFF3A3A3C);
 const _kWhite = Colors.white;
 const _kBlue = Color(0xFF007AFF);
-const _kRed = Color(0xFFFF3B30);
+const _kRed = Color(0xFFE5A558);
 
 // ─── 布局常量（提升为顶层常量，供多个方法共享）─────────────────────────────────────────────────────────────────────────────
 const kToolbarH = 52.0; // 工具栏高度
@@ -493,13 +493,21 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
       });
       return;
     }
-    await Future.delayed(_kPageResumeReinitLead);
-    if (!mounted) return;
-    await _reinitAndSyncCameraPipeline();
-    // 5. 淡出过渡动画（setSharpen 完成后再淡出，确保分辨率已切换）
-    _transitionTimer = Timer(_kPageResumeTransitionTail, () {
-      if (mounted) setState(() => _showTransition = false);
-    });
+    try {
+      await Future.delayed(_kPageResumeReinitLead);
+      if (!mounted) return;
+      await _reinitAndSyncCameraPipeline().timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {},
+      );
+    } catch (_) {
+    } finally {
+      if (mounted) {
+        _transitionTimer = Timer(_kPageResumeTransitionTail, () {
+          if (mounted) setState(() => _showTransition = false);
+        });
+      }
+    }
   }
 
   /// 耗时操作过渡：黑屏 + App Icon 淡入，执行 [action]，然后淡出。
@@ -1381,6 +1389,14 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<int>(loneCameraResumeTickProvider, (prev, next) {
+      if (!mounted || prev == next) return;
+      _transitionTimer?.cancel();
+      if (_showTransition) {
+        setState(() => _showTransition = false);
+      }
+      _reinitAndSyncCameraPipeline();
+    });
     final st = ref.watch(cameraAppProvider);
     final lang = ref.watch(languageProvider);
     final s = sOf(lang);
@@ -2697,7 +2713,7 @@ class _CameraScreenState extends ConsumerState<CameraScreen>
                                 height: 50,
                                 decoration: BoxDecoration(
                                   borderRadius: BorderRadius.circular(10),
-                                  color: _kDarkGray,
+                                  color: const Color(0xFF141414),
                                 ),
                                 child: _latestThumb != null
                                     ? ClipRRect(
@@ -3284,19 +3300,13 @@ class _OptionsSheet extends ConsumerWidget {
       child: SafeArea(
         child: Column(
           children: [
-            const SizedBox(height: 16),
-            // Dazz Pro 横幅
-            _buildProBanner(ref),
-            const SizedBox(height: 24),
-            // 相机列表（Video + Photo 两行）
+            const SizedBox(height: 20),
+            // 相机列表（lone 仅保留静态拍照相机）
             Expanded(
               child: SingleChildScrollView(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    _buildCameraSection(
-                        context, ref, st, 'Video', _kVideoCameras),
-                    const SizedBox(height: 8),
                     _buildManagedCameraSection(context, ref, st),
                     const SizedBox(height: 16),
                     // Option 行
@@ -3314,7 +3324,7 @@ class _OptionsSheet extends ConsumerWidget {
                 height: 48,
                 margin: const EdgeInsets.only(bottom: 8),
                 decoration: const BoxDecoration(
-                  color: _kDarkGray,
+                  color: const Color(0xFF141414),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.keyboard_arrow_down,
@@ -3393,17 +3403,16 @@ class _OptionsSheet extends ConsumerWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: _kBlue,
-              borderRadius: BorderRadius.circular(6),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 12),
+          child: Text(
+            '选择相机  ·  胶片 / CCD / 拍立得',
+            style: TextStyle(
+              color: Color(0xFF8C8881),
+              fontSize: 11,
+              fontWeight: FontWeight.w500,
+              letterSpacing: 1.4,
             ),
-            child: const Text('Photo',
-                style: TextStyle(
-                    color: _kWhite, fontSize: 13, fontWeight: FontWeight.w600)),
           ),
         ),
         SizedBox(
@@ -3442,29 +3451,66 @@ class _OptionsSheet extends ConsumerWidget {
                             width: 72,
                             height: 72,
                             decoration: BoxDecoration(
-                              color: _kDarkGray,
-                              borderRadius: BorderRadius.circular(14),
-                              border: isActive
-                                  ? Border.all(color: _kWhite, width: 2)
-                                  : null,
+                              color: isActive
+                                  ? const Color(0xFF1C1A16)
+                                  : const Color(0xFF141414),
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(
+                                color: isActive
+                                    ? const Color(0xFFE5A558)
+                                    : const Color(0xFF2A2926),
+                                width: isActive ? 1.2 : 0.8,
+                              ),
                             ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(13),
-                              child: entry.iconPath != null
-                                  ? Image.asset(
-                                      entry.iconPath!,
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (_, __, ___) => const Icon(
-                                        Icons.camera_alt,
-                                        color: Colors.white54,
-                                        size: 32,
-                                      ),
-                                    )
-                                  : const Icon(
-                                      Icons.camera_alt,
-                                      color: Colors.white54,
-                                      size: 32,
-                                    ),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Text(
+                                  entry.category == 'film'
+                                      ? 'FILM'
+                                      : entry.category == 'ccd'
+                                          ? 'CCD'
+                                          : 'INST',
+                                  style: TextStyle(
+                                    color: isActive
+                                        ? const Color(0xFFE5A558)
+                                        : const Color(0xFF8C8881),
+                                    fontSize: 9,
+                                    fontWeight: FontWeight.w500,
+                                    letterSpacing: 1.6,
+                                  ),
+                                ),
+                                const SizedBox(height: 5),
+                                Container(
+                                  width: 14,
+                                  height: 1.2,
+                                  color: isActive
+                                      ? const Color(0xFFE5A558)
+                                      : const Color(0xFF2A2926),
+                                ),
+                                const SizedBox(height: 5),
+                                Text(
+                                  entry.id == 'lone_portra'
+                                      ? '400'
+                                      : entry.id == 'lone_gold'
+                                          ? '200'
+                                          : entry.id == 'lone_ccd_04'
+                                              ? '04'
+                                              : entry.id == 'lone_ccd_pro'
+                                                  ? 'PRO'
+                                                  : entry.id == 'lone_inst_sq'
+                                                      ? 'SQ'
+                                                      : 'MINI',
+                                  style: TextStyle(
+                                    color: isActive
+                                        ? const Color(0xFFF2EFE9)
+                                        : const Color(0xFFB8B3AA),
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w600,
+                                    letterSpacing: 1.0,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                           if (isFavorited)
@@ -3554,7 +3600,7 @@ class _OptionsSheet extends ConsumerWidget {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: _kDarkGray,
+                          color: const Color(0xFF141414),
                           borderRadius: BorderRadius.circular(14),
                           border: isActive
                               ? Border.all(color: _kWhite, width: 2)
@@ -3676,7 +3722,7 @@ class _OptionsSheet extends ConsumerWidget {
                     height: 44,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: _kDarkGray,
+                      color: const Color(0xFF141414),
                       border: Border.all(color: Colors.white54, width: 2),
                     ),
                     child:
@@ -3710,7 +3756,7 @@ class _OptionsSheet extends ConsumerWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _kDarkGray,
+                    color: const Color(0xFF141414),
                   ),
                   child: Center(
                     child: Text(
@@ -3732,7 +3778,7 @@ class _OptionsSheet extends ConsumerWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _kDarkGray,
+                    color: const Color(0xFF141414),
                   ),
                   child: Center(
                     child: Text(
@@ -3757,7 +3803,7 @@ class _OptionsSheet extends ConsumerWidget {
                   height: 44,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: _kDarkGray,
+                    color: const Color(0xFF141414),
                   ),
                   child:
                       const Icon(Icons.access_time, color: _kWhite, size: 22),
@@ -3784,7 +3830,7 @@ class _OptionsSheet extends ConsumerWidget {
       margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _kDarkGray,
+        color: const Color(0xFF141414),
         borderRadius: BorderRadius.circular(16),
       ),
       child: switch (st.activePanel) {

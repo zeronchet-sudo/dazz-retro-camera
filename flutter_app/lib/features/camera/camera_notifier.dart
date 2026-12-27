@@ -148,7 +148,7 @@ class CameraAppState {
     this.isTakingPhoto = false,
     this.showCaptureFlash = false,
     this.smallFrameMode = false,
-    this.sharpenLevel = 1, // 默认中
+    this.sharpenLevel = 2, // 默认高画质 4096px (~12MP)
     this.zoomLevel = 1.0,
     this.showZoomSlider = false,
     this.minimapEnabled = false,
