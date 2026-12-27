@@ -20,14 +20,14 @@
     "lutStrength": 0.84,
     "temperature": -6,
     "tint": 1.5,
-    "contrast": 1.14,
-    "highlights": -24.0,
+    "contrast": 1.07,
+    "highlights": -18.0,
     "shadows": -5.0,
     "whites": -12.0,
-    "blacks": -22.0,
+    "blacks": -14.0,
     "clarity": 5.0,
     "vibrance": 3.0,
-    "saturation": 0.94,
+    "saturation": 1.02,
     "vignette": 0.06,
     "distortion": 0.0,
     "chromaticAberration": 0.065,
@@ -41,7 +41,7 @@
     "colorBiasR": 0.022,
     "colorBiasG": 0.005,
     "colorBiasB": -0.02,
-    "sharpness": 1.02,
+    "sharpness": 1.08,
     "edgeFalloff": 0.072,
     "exposureVariation": 0.046,
     "cornerWarmShift": 0.03,
@@ -58,8 +58,8 @@
     "toneMapStrength": 0.2,
     "midGrayDensity": 0.0,
     "highlightRolloffPivot": 0.64,
-    "grainAmount": 0.115,
-    "vignetteAmount": 0.0,
+    "grainAmount": 0.03,
+    "vignetteAmount": 0.03,
     "noiseAmount": 0.009,
     "luminanceNoise": 0.012,
     "chromaNoise": 0.004,
@@ -72,7 +72,7 @@
     "paperUvScale2": 32.0,
     "paperWeight1": 0.7,
     "paperWeight2": 0.3,
-    "fadeAmount": 0.012,
+    "fadeAmount": 0.006,
     "shadowTintR": 0.042,
     "shadowTintG": 0.014,
     "shadowTintB": 0.008,
@@ -97,7 +97,7 @@
     "grainColorVariation": 0.018,
     "highlightRolloffSoftKnee": 0.46,
     "grainRoughness": 0.34,
-    "exposure": -0.22
+    "exposure": 0.0
   },
   "modules": {
     "filters": [],
@@ -202,50 +202,7 @@
         "height": 3
       }
     ],
-    "frames": [
-      {
-        "id": "instant_default",
-        "name": "冷白",
-        "nameEn": "Default",
-        "ratioAssets": {
-          "ratio_1_1": "assets/frames/polaroid_default_1x1.png",
-          "ratio_3_4": "assets/frames/polaroid_default_3x4.png"
-        },
-        "backgroundColor": "#F5F6FA",
-        "cornerRadius": 0,
-        "innerShadow": true,
-        "inset": {
-          "top": 151,
-          "right": 137,
-          "bottom": 344,
-          "left": 134
-        },
-        "ratioInsets": {
-          "ratio_1_1": {
-            "top": 159,
-            "right": 139,
-            "bottom": 340,
-            "left": 137
-          },
-          "ratio_3_4": {
-            "top": 151,
-            "right": 137,
-            "bottom": 344,
-            "left": 134
-          }
-        },
-        "supportedRatios": [
-          "ratio_1_1",
-          "ratio_3_4"
-        ],
-        "thumbnail": "assets/thumbnails/frames/instant_default.jpg",
-        "lightLeak": 0.2,
-        "shake": 0.15,
-        "outerPadding": 0,
-        "outerBackgroundColor": "#F5F6FA",
-        "supportsBackground": true
-      }
-    ],
+    "frames": [],
     "watermarks": {
       "presets": [
         {
@@ -321,7 +278,7 @@
     "enableHalation": true
   },
   "exportPolicy": {
-    "jpegQuality": 0.95,
+    "jpegQuality": 0.98,
     "applyRatioCrop": true,
     "applyFrameOnExport": true,
     "applyWatermarkOnExport": true,

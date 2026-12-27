@@ -401,6 +401,43 @@ class CameraService extends StateNotifier<CameraState> {
     }
   }
 
+  /// 查询当前手机摄像头是否支持真硬件手动 ISO / 快门速度（Camera2 MANUAL_SENSOR）
+  Future<Map<String, dynamic>> getManualSensorCaps() async {
+    try {
+      final res = await _channel.invokeMethod<dynamic>('getManualSensorCaps');
+      if (res is Map) {
+        return res.map((k, v) => MapEntry(k.toString(), v));
+      }
+    } catch (_) {}
+    return const {'supported': false};
+  }
+
+  /// 控制真硬件手动 ISO / 快门速度；enabled=false 时切回自动曝光（AE_ON）
+  Future<Map<String, dynamic>> setManualExposure({
+    required bool enabled,
+    int? iso,
+    int? exposureTimeNs,
+  }) async {
+    try {
+      final res = await _channel.invokeMethod<dynamic>('setManualExposure', {
+        'enabled': enabled,
+        if (iso != null) 'iso': iso,
+        if (exposureTimeNs != null) 'exposureTimeNs': exposureTimeNs,
+      });
+      if (res is Map) {
+        return res.map((k, v) => MapEntry(k.toString(), v));
+      }
+    } catch (_) {}
+    return const {'applied': false};
+  }
+
+  /// 控制硬件补光灯常亮（Torch）
+  Future<void> setTorch(bool enabled) async {
+    try {
+      await _channel.invokeMethod('setTorch', {'enabled': enabled});
+    } catch (_) {}
+  }
+
   /// 设置缩放倍率（x0.6 ~ x20）
   Future<void> setZoom(double zoom) async {
     try {

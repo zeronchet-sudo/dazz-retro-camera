@@ -1044,7 +1044,7 @@ void main() {
             if (exifBitmap !== rawBitmap) rawBitmap.recycle()
 
             // 1b. 按 maxDimension 缩放（避免 GPU 处理全像素原图）
-            val maxDim = (params["maxDimension"] as? Int) ?: 4096
+            val maxDim = (params["maxDimension"] as? Int) ?: 12000
             val srcMax = maxOf(exifBitmap.width, exifBitmap.height)
             val inBitmap = if (srcMax > maxDim) {
                 val scale = maxDim.toFloat() / srcMax
@@ -1148,7 +1148,7 @@ void main() {
 
             // 8. 编码为 JPEG
             val outputFile = File(context.cacheDir, "gpu_${File(filePath).name}")
-            val jpegQuality = ((params["jpegQuality"] as? Number)?.toInt() ?: 88).coerceIn(60, 95)
+            val jpegQuality = ((params["jpegQuality"] as? Number)?.toInt() ?: 88).coerceIn(60, 98)
             FileOutputStream(outputFile).use { fos ->
                 finalBitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, fos)
             }
@@ -1204,7 +1204,7 @@ void main() {
             if (exifBitmap !== rawBitmap) rawBitmap.recycle()
 
             // 1b. 按 maxDimension 缩放
-            val maxDim = (params["maxDimension"] as? Int) ?: 4096
+            val maxDim = (params["maxDimension"] as? Int) ?: 12000
             val srcMax = maxOf(exifBitmap.width, exifBitmap.height)
             val inBitmap = if (srcMax > maxDim) {
                 val scale = maxDim.toFloat() / srcMax
@@ -1296,7 +1296,7 @@ void main() {
             // 8. 编码为 JPEG
             val ts = System.currentTimeMillis()
             val outputFile = File(context.cacheDir, "gpu_mem_${ts}.jpg")
-            val jpegQuality = ((params["jpegQuality"] as? Number)?.toInt() ?: 88).coerceIn(60, 95)
+            val jpegQuality = ((params["jpegQuality"] as? Number)?.toInt() ?: 88).coerceIn(60, 98)
             FileOutputStream(outputFile).use { fos ->
                 finalBitmap.compress(Bitmap.CompressFormat.JPEG, jpegQuality, fos)
             }

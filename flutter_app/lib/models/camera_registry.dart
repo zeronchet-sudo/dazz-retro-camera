@@ -1,5 +1,5 @@
 // camera_registry.dart
-// Central registry for all available lone cameras.
+// Central registry for all available lone cameras (17 cameras across Film, CCD, Instant).
 // Each camera is loaded from its JSON asset file.
 
 import 'package:flutter/services.dart';
@@ -42,14 +42,25 @@ class CameraEntry {
   });
 }
 
-/// lone 默认相机排序：先展示 3 台免费验证主力机（PORTRA / CCD 04 / INST SQ），再展示 3 台 PRO 机型
+/// lone 默认相机排序（17 台全部免费解锁）
 const List<String> kDefaultCameraOrder = [
   'lone_portra',
-  'lone_ccd_04',
-  'lone_inst_sq',
   'lone_gold',
+  'bw_classic',
+  'cpm35',
+  'fqs',
+  'fxn_r',
+  'u300',
+  'fisheye',
+  'lone_ccd_04',
   'lone_ccd_pro',
+  'ccd_r',
+  'd_classic',
+  'grd_r',
+  'lone_inst_sq',
   'lone_inst_mini',
+  'inst_c',
+  'inst_sqc',
 ];
 
 /// Widget / 快捷启动默认相机顺序。
@@ -62,9 +73,9 @@ const List<String> kWidgetLaunchCameraOrder = [
   'lone_inst_mini',
 ];
 
-/// lone 首批 3 大品类、6 台原创虚拟相机
+/// lone 全量 17 台相机（3 大核心品类：胶片 8 / CCD 5 / 拍立得 4，全部免费）
 const List<CameraEntry> kAllCameras = [
-  // ── 胶片系列（Film）────────────────────────────────────────────────────────
+  // ── 胶片系列（Film, 8 台）──────────────────────────────────────────────────
   CameraEntry(
     id: 'lone_portra',
     name: 'PORTRA',
@@ -74,8 +85,8 @@ const List<CameraEntry> kAllCameras = [
     premium: false,
     sortOrder: 10,
     iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
-    description: '温暖自然、柔和肤色、细腻颗粒，日常人像与静物首选。',
-    tags: ['胶片', '温暖', '柔和肤色', '细腻颗粒'],
+    description: '清透自然、通透肤色、细腻锐度，日常人像与风景首选。',
+    tags: ['胶片', '清透', '自然肤色', '锐利'],
   ),
   CameraEntry(
     id: 'lone_gold',
@@ -86,11 +97,83 @@ const List<CameraEntry> kAllCameras = [
     premium: false,
     sortOrder: 20,
     iconPath: 'assets/thumbnails/cameras/cpm35_icon.jpg',
-    description: '暖金街拍色调、中等对比度、明显银盐颗粒与轻微漏光。',
-    tags: ['胶片', '暖金', '街拍', '免费'],
+    description: '晴空暖阳街拍色调、鲜活色彩与干净胶片质感。',
+    tags: ['胶片', '暖金', '街拍', '鲜活'],
+  ),
+  CameraEntry(
+    id: 'bw_classic',
+    name: '黑白经典',
+    assetPath: 'assets/cameras/bw_classic.json',
+    category: 'film',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 30,
+    iconPath: 'assets/thumbnails/cameras/bw_classic_icon.jpg',
+    description: '高反差 Tri-X 400 黑白银盐质感，光影锐利、情绪张力强。',
+    tags: ['胶片', '黑白', '高反差', '纪实'],
+  ),
+  CameraEntry(
+    id: 'cpm35',
+    name: 'CPM35',
+    assetPath: 'assets/cameras/cpm35.json',
+    category: 'film',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 40,
+    iconPath: 'assets/thumbnails/cameras/cpm35_icon.jpg',
+    description: '经典柯达暖调家用胶片，肤色温润、颗粒自然。',
+    tags: ['胶片', '柯达暖调', '日常'],
+  ),
+  CameraEntry(
+    id: 'fqs',
+    name: 'FQS',
+    assetPath: 'assets/cameras/fqs.json',
+    category: 'film',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 50,
+    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
+    description: '日系清冷富士 Superia 风格，低饱和绿青调与细腻暗部。',
+    tags: ['胶片', '日系', '清冷', '富士'],
+  ),
+  CameraEntry(
+    id: 'fxn_r',
+    name: 'FXN-R',
+    assetPath: 'assets/cameras/fxn_r.json',
+    category: 'film',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 60,
+    iconPath: 'assets/thumbnails/cameras/fxn_r_icon.jpg',
+    description: '偏青冷调电影负片感，适合阴天、海边与街头人文。',
+    tags: ['胶片', '冷调', '电影感'],
+  ),
+  CameraEntry(
+    id: 'u300',
+    name: 'U300',
+    assetPath: 'assets/cameras/u300.json',
+    category: 'film',
+    focalLengthLabel: '32mm',
+    premium: false,
+    sortOrder: 70,
+    iconPath: 'assets/thumbnails/cameras/u300_icon.jpg',
+    description: '暖阳高饱和旅行胶片，明快通透。',
+    tags: ['胶片', '旅行', '明快'],
+  ),
+  CameraEntry(
+    id: 'fisheye',
+    name: 'FISHEYE',
+    assetPath: 'assets/cameras/fisheye.json',
+    category: 'film',
+    focalLengthLabel: '10mm',
+    premium: false,
+    sortOrder: 80,
+    iconPath: 'assets/thumbnails/cameras/fisheye_icon.jpg',
+    description: '10mm 超广角鱼眼创意视角，复古趣味畸变。',
+    tags: ['胶片', '鱼眼', '广角', '创意'],
   ),
 
-  // ── CCD 系列 ──────────────────────────────────────────────────────────────
+  // ── CCD 系列（CCD, 5 台）──────────────────────────────────────────────────
   CameraEntry(
     id: 'lone_ccd_04',
     name: 'CCD 04',
@@ -98,9 +181,9 @@ const List<CameraEntry> kAllCameras = [
     category: 'ccd',
     focalLengthLabel: '35mm',
     premium: false,
-    sortOrder: 30,
+    sortOrder: 110,
     iconPath: 'assets/thumbnails/cameras/ccd_r_icon.jpg',
-    description: '冷调高反差千禧数码质感，带轻微锐化、色散与直闪氛围。',
+    description: '冷调高反差千禧数码质感，清晰锐利、直闪氛围出片。',
     tags: ['CCD', '冷调', '高反差', '直闪'],
   ),
   CameraEntry(
@@ -110,13 +193,49 @@ const List<CameraEntry> kAllCameras = [
     category: 'ccd',
     focalLengthLabel: '38mm',
     premium: false,
-    sortOrder: 40,
+    sortOrder: 120,
     iconPath: 'assets/thumbnails/cameras/d_classic_icon.jpg',
-    description: '略带暖黄的早期数码感，柔和锐化与克制噪点。',
-    tags: ['CCD', '暖黄', '早期数码', '免费'],
+    description: '通透暖白早期专业数码感，层次鲜明、细节扎实。',
+    tags: ['CCD', '暖白', '通透', '数码'],
+  ),
+  CameraEntry(
+    id: 'ccd_r',
+    name: 'CCD R',
+    assetPath: 'assets/cameras/ccd_r.json',
+    category: 'ccd',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 130,
+    iconPath: 'assets/thumbnails/cameras/ccd_r_icon.jpg',
+    description: '经典冷蓝 CCD 卡片机直出，夜景与室内人像自带千禧氛围。',
+    tags: ['CCD', '冷蓝', '卡片机'],
+  ),
+  CameraEntry(
+    id: 'd_classic',
+    name: 'D Classic',
+    assetPath: 'assets/cameras/d_classic.json',
+    category: 'ccd',
+    focalLengthLabel: '38mm',
+    premium: false,
+    sortOrder: 140,
+    iconPath: 'assets/thumbnails/cameras/d_classic_icon.jpg',
+    description: '均衡利落的经典数码锐度，全天候扫街好用。',
+    tags: ['CCD', '锐利', '均衡'],
+  ),
+  CameraEntry(
+    id: 'grd_r',
+    name: 'GRD R',
+    assetPath: 'assets/cameras/grd_r.json',
+    category: 'ccd',
+    focalLengthLabel: '28mm',
+    premium: false,
+    sortOrder: 150,
+    iconPath: 'assets/thumbnails/cameras/grd_r_icon.jpg',
+    description: '28mm 理光街拍风，低饱和克制色彩与高锐度暗部。',
+    tags: ['CCD', '28mm', '街拍', '低饱和'],
   ),
 
-  // ── 拍立得系列（Instant）───────────────────────────────────────────────────
+  // ── 拍立得系列（Instant, 4 台）──────────────────────────────────────────────
   CameraEntry(
     id: 'lone_inst_sq',
     name: 'INST SQ',
@@ -124,10 +243,10 @@ const List<CameraEntry> kAllCameras = [
     category: 'instant',
     focalLengthLabel: '35mm',
     premium: false,
-    sortOrder: 50,
+    sortOrder: 210,
     iconPath: 'assets/thumbnails/cameras/inst_sq_icon.jpg',
-    description: '1:1 正方形经典白边相纸（底部留宽），微褪色复古感。',
-    tags: ['拍立得', '1:1', '白边相纸', '微褪色'],
+    description: '1:1 正方形经典白边相纸，清透复古、柔和明暗。',
+    tags: ['拍立得', '1:1', '白边相纸'],
   ),
   CameraEntry(
     id: 'lone_inst_mini',
@@ -136,24 +255,70 @@ const List<CameraEntry> kAllCameras = [
     category: 'instant',
     focalLengthLabel: '35mm',
     premium: false,
-    sortOrder: 60,
-    iconPath: 'assets/thumbnails/cameras/inst_c_icon.png',
-    description: '3:4 竖版经典白边相纸（底部留宽），清透日系空气感。',
-    tags: ['拍立得', '3:4', '白边相纸', '日系', '免费'],
+    sortOrder: 220,
+    iconPath: 'assets/thumbnails/cameras/inst_c_icon.jpg',
+    description: '3:4 竖版拍立得白边相纸，日系清透感。',
+    tags: ['拍立得', '3:4', '日系清透'],
+  ),
+  CameraEntry(
+    id: 'inst_c',
+    name: 'INST C',
+    assetPath: 'assets/cameras/inst_c.json',
+    category: 'instant',
+    focalLengthLabel: '60mm',
+    premium: false,
+    sortOrder: 230,
+    iconPath: 'assets/thumbnails/cameras/inst_c_icon.jpg',
+    description: '60mm 暖调宝丽来风格相纸，人像与静物柔和耐看。',
+    tags: ['拍立得', '60mm', '暖调'],
+  ),
+  CameraEntry(
+    id: 'inst_sqc',
+    name: 'INST SQC',
+    assetPath: 'assets/cameras/inst_sqc.json',
+    category: 'instant',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 240,
+    iconPath: 'assets/thumbnails/cameras/inst_sq_icon.jpg',
+    description: '方形暖金显影感相纸，对比克制、自然怀旧。',
+    tags: ['拍立得', '方形', '暖金'],
   ),
 ];
 
-/// 按三大核心品类过滤相机列表（film / ccd / instant）
+/// Returns cameras filtered by category ('film' | 'ccd' | 'instant').
 List<CameraEntry> camerasByCategory(String category) {
-  return kAllCameras.where((e) => e.category == category).toList(growable: false);
+  return kAllCameras.where((c) => c.category == category).toList();
 }
 
-/// Load a full CameraDefinition by camera id.
-Future<CameraDefinition> loadCamera(String cameraId) async {
-  final entry = kAllCameras.firstWhere(
-    (e) => e.id == cameraId,
-    orElse: () => kAllCameras.first,
-  );
+/// Looks up a camera entry by ID. Returns null if not found.
+CameraEntry? findCameraEntry(String id) {
+  try {
+    return kAllCameras.firstWhere((c) => c.id == id);
+  } catch (_) {
+    return null;
+  }
+}
+
+/// Cache of already-parsed CameraDefinition objects.
+final Map<String, CameraDefinition> _cameraCache = {};
+
+/// Loads and caches a CameraDefinition from its JSON asset file.
+Future<CameraDefinition> loadCameraDefinition(String cameraId) async {
+  if (_cameraCache.containsKey(cameraId)) {
+    return _cameraCache[cameraId]!;
+  }
+  final entry = findCameraEntry(cameraId);
+  if (entry == null) {
+    throw ArgumentError('Unknown camera id: $cameraId');
+  }
   final jsonStr = await rootBundle.loadString(entry.assetPath);
-  return CameraDefinition.fromJsonString(jsonStr);
+  final def = CameraDefinition.fromJsonString(jsonStr);
+  _cameraCache[cameraId] = def;
+  return def;
+}
+
+/// Clears the in-memory camera definition cache.
+void clearCameraCache() {
+  _cameraCache.clear();
 }

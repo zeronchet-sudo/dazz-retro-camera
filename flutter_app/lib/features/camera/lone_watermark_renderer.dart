@@ -8,7 +8,37 @@ import 'package:image/image.dart' as img;
 class LoneWatermarkRenderer {
   const LoneWatermarkRenderer._();
 
-  static bool isLoneCamera(String cameraId) => cameraId.startsWith('lone_');
+  /// 当前选中的拍立得相纸颜色：white | cream | black | gray | sage | frosted
+  static String instantPaperStyle = 'white';
+
+  static const Set<String> _filmIds = {
+    'lone_portra', 'lone_gold', 'bw_classic', 'cpm35', 'fqs', 'fxn_r', 'u300', 'fisheye',
+  };
+  static const Set<String> _ccdIds = {
+    'lone_ccd_04', 'lone_ccd_pro', 'ccd_r', 'd_classic', 'grd_r',
+  };
+  static const Set<String> _instantIds = {
+    'lone_inst_sq', 'lone_inst_mini', 'inst_c', 'inst_sqc',
+  };
+
+  static bool isLoneCamera(String cameraId) =>
+      _filmIds.contains(cameraId) || _ccdIds.contains(cameraId) || _instantIds.contains(cameraId);
+
+  static Color instantBgColor(String style) => switch (style) {
+        'cream' => const Color(0xFFEFE6D5),
+        'black' => const Color(0xFF161616),
+        'gray' => const Color(0xFFDCDAD5),
+        'sage' => const Color(0xFFCFD7CE),
+        'frosted' => const Color(0xFFEBECE9),
+        _ => const Color(0xFFFAF8F4),
+      };
+
+  static Color instantInkColor(String style) => switch (style) {
+        'black' => const Color(0xFFE8E3D9),
+        'sage' => const Color(0xFF3E4A42),
+        'cream' => const Color(0xFF5C4E3E),
+        _ => const Color(0xFF3A3732),
+      };
 
   static Future<Uint8List> applyToJpeg({
     required Uint8List inputBytes,
@@ -26,9 +56,9 @@ class LoneWatermarkRenderer {
     final double w = src.width.toDouble();
     final double h = src.height.toDouble();
 
-    final isFilm = cameraId == 'lone_portra' || cameraId == 'lone_gold';
-    final isCcd = cameraId == 'lone_ccd_04' || cameraId == 'lone_ccd_pro';
-    final isInstant = cameraId == 'lone_inst_sq' || cameraId == 'lone_inst_mini';
+    final isFilm = _filmIds.contains(cameraId);
+    final isCcd = _ccdIds.contains(cameraId);
+    final isInstant = _instantIds.contains(cameraId);
 
     final recorder = ui.PictureRecorder();
     double outW = w;
@@ -45,11 +75,11 @@ class LoneWatermarkRenderer {
       final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, outW, outH));
       canvas.drawRect(
         Rect.fromLTWH(0, 0, outW, outH),
-        Paint()..color = const Color(0xFF050505),
+        Paint()..color = const Color(0xFF000000),
       );
 
       final gateRect = Rect.fromLTWH(sidePad, topPad, w, h);
-      final double radius = (w < h ? w : h) * 0.016;
+      final double radius = (w < h ? w : h) * 0.028;
       canvas.save();
       canvas.clipRRect(
         RRect.fromRectAndRadius(gateRect, Radius.circular(radius)),
@@ -58,7 +88,7 @@ class LoneWatermarkRenderer {
       canvas.restore();
 
       if (showDateText) {
-        final stock = cameraId == 'lone_portra' ? 'LONE 400' : 'LONE 200';
+        final stock = cameraId == 'lone_portra' ? 'LONE 400' : cameraId == 'lone_gold' ? 'LONE 200' : cameraId == 'bw_classic' ? 'LONE BW 400' : 'LONE ${cameraId.toUpperCase().replaceAll('_', ' ')}';
         final ratio = w / h;
         final fmt = (ratio > 0.9 && ratio < 1.12) ? '120' : '135';
         final yy = (now.year % 100).toString().padLeft(2, '0');
@@ -103,7 +133,7 @@ class LoneWatermarkRenderer {
         final hh = now.hour.toString().padLeft(2, '0');
         final mi = now.minute.toString().padLeft(2, '0');
 
-        final isCool = cameraId == 'lone_ccd_04';
+        final isCool = cameraId == 'lone_ccd_04' || cameraId == 'ccd_r' || cameraId == 'grd_r';
         final dateStr = isCool ? '$yyyy/$mm/$dd $hh:$mi' : '$yyyy.$mm.$dd';
         final textColor = isCool ? const Color(0xFF9EE7FF) : const Color(0xFFFFD966);
         final double fs = (w * 0.032).clamp(14.0, 110.0);
@@ -151,24 +181,36 @@ class LoneWatermarkRenderer {
       final double sidePad = (w * 0.052).roundToDouble();
       final double topPad = (w * 0.052).roundToDouble();
       final double botPad =
-          (h * (cameraId == 'lone_inst_mini' ? 0.21 : 0.17)).roundToDouble();
+          (h * ((cameraId == 'lone_inst_mini' || cameraId == 'inst_c') ? 0.21 : 0.17)).roundToDouble();
       outW = w + sidePad * 2;
       outH = h + topPad + botPad;
 
       final canvas = Canvas(recorder, Rect.fromLTWH(0, 0, outW, outH));
+      final bg = instantBgColor(instantPaperStyle);
+      final ink = instantInkColor(instantPaperStyle);
       canvas.drawRect(
         Rect.fromLTWH(0, 0, outW, outH),
-        Paint()..color = const Color(0xFFFAF8F4),
+        instantPaperStyle == 'frosted'
+            ? (Paint()
+              ..shader = ui.Gradient.linear(
+                Offset.zero,
+                Offset(outW, outH),
+                const [Color(0xFFE7ECEF), Color(0xFFF2EFEA), Color(0xFFDFE5E8)],
+                const [0.0, 0.5, 1.0],
+              ))
+            : (Paint()..color = bg),
       );
       canvas.drawImage(src, Offset(sidePad, topPad), Paint());
 
-      // 内框极细暗线模拟真实相纸窗口压边
+      // 内框极细暗线模拟真实相纸窗口压边（黑边相纸改用浅白细线）
       canvas.drawRect(
         Rect.fromLTWH(sidePad, topPad, w, h),
         Paint()
           ..style = PaintingStyle.stroke
           ..strokeWidth = 1.2
-          ..color = const Color(0x1F000000),
+          ..color = instantPaperStyle == 'black'
+              ? const Color(0x24FFFFFF)
+              : const Color(0x1F000000),
       );
 
       if (showDateText) {
@@ -176,15 +218,16 @@ class LoneWatermarkRenderer {
         final yy = (now.year % 100).toString().padLeft(2, '0');
         final mm = now.month.toString().padLeft(2, '0');
         final dd = now.day.toString().padLeft(2, '0');
-        final isSq = cameraId == 'lone_inst_sq';
-        final label = isSq ? 'INST SQ · $yyyy.$mm.$dd' : 'INST MINI · $yy.$mm.$dd';
+        final isSq = cameraId == 'lone_inst_sq' || cameraId == 'inst_sqc';
+        final camTag = cameraId.toUpperCase().replaceAll('LONE_', '').replaceAll('_', ' ');
+        final label = isSq ? '$camTag · $yyyy.$mm.$dd' : '$camTag · $yy.$mm.$dd';
         final double fs = (botPad * 0.21).clamp(13.0, 84.0);
 
         final tp = TextPainter(
           text: TextSpan(
             text: label,
             style: TextStyle(
-              color: const Color(0xFF3A3732),
+              color: ink,
               fontSize: fs,
               fontStyle: isSq ? FontStyle.italic : FontStyle.normal,
               fontWeight: isSq ? FontWeight.w400 : FontWeight.w300,

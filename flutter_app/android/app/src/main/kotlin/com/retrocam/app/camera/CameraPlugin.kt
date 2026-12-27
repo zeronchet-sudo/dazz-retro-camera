@@ -236,6 +236,9 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
             "setMirrorBackCamera"  -> handleSetMirrorBackCamera(call, result)
             "setFlash"        -> handleSetFlash(call, result)
             "setWhiteBalance" -> handleSetWhiteBalance(call, result)
+            "getManualSensorCaps" -> handleGetManualSensorCaps(result)
+            "setManualExposure"   -> handleSetManualExposure(call, result)
+            "setTorch"            -> handleSetTorch(call, result)
             "setSharpen"         -> handleSetSharpen(call, result)
             "updateLensParams"   -> handleUpdateLensParams(call, result)
             "updateViewportRatio"-> handleUpdateViewportRatio(call, result)
@@ -1632,6 +1635,106 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     }
 
     /**
+     * 查询当前摄像头是否支持真硬件手动 ISO / 快门速度（Camera2 MANUAL_SENSOR 能力）
+     */
+    private fun handleGetManualSensorCaps(result: MethodChannel.Result) {
+        val cam = camera
+        if (cam == null) {
+            result.success(mapOf("supported" to false))
+            return
+        }
+        try {
+            val info = Camera2CameraInfo.from(cam.cameraInfo)
+            val caps = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            val hasManual = caps?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+            val isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            val expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+            result.success(
+                mapOf(
+                    "supported" to (hasManual && isoRange != null && expRange != null),
+                    "minIso" to (isoRange?.lower ?: 100),
+                    "maxIso" to (isoRange?.upper ?: 3200),
+                    "minExposureNs" to (expRange?.lower ?: 1_000_000L),
+                    "maxExposureNs" to (expRange?.upper ?: 100_000_000L),
+                )
+            )
+        } catch (e: Exception) {
+            result.success(mapOf("supported" to false, "error" to (e.message ?: "")))
+        }
+    }
+
+    /**
+     * 真硬件手动 ISO / 快门速度控制（Camera2CameraControl）。
+     * enabled = false 时自动切回 CONTROL_AE_MODE_ON（保持默认极简自动抓拍体验）。
+     */
+    private fun handleSetManualExposure(call: MethodCall, result: MethodChannel.Result) {
+        val cam = camera
+        if (cam == null) {
+            result.success(mapOf("applied" to false, "reason" to "no_camera"))
+            return
+        }
+        val enabled = call.argument<Boolean>("enabled") ?: false
+        try {
+            val c2Control = Camera2CameraControl.from(cam.cameraControl)
+            if (!enabled) {
+                val autoOpts = CaptureRequestOptions.Builder()
+                    .setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_ON)
+                    .clearCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY)
+                    .clearCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME)
+                    .build()
+                c2Control.setCaptureRequestOptions(autoOpts)
+                result.success(mapOf("applied" to true, "mode" to "auto"))
+                return
+            }
+
+            val info = Camera2CameraInfo.from(cam.cameraInfo)
+            val caps = info.getCameraCharacteristic(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+            val hasManual = caps?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+            val isoRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+            val expRange = info.getCameraCharacteristic(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+            if (!hasManual || isoRange == null || expRange == null) {
+                result.success(mapOf("applied" to false, "reason" to "unsupported_hardware"))
+                return
+            }
+
+            val rawIso = call.argument<Int>("iso") ?: isoRange.lower
+            val rawExpNs = (call.argument<Number>("exposureTimeNs")?.toLong()) ?: 10_000_000L
+            val clampedIso = rawIso.coerceIn(isoRange.lower, isoRange.upper)
+            val clampedExpNs = rawExpNs.coerceIn(expRange.lower, expRange.upper)
+
+            val manualOpts = CaptureRequestOptions.Builder()
+                .setCaptureRequestOption(CaptureRequest.CONTROL_AE_MODE, CaptureRequest.CONTROL_AE_MODE_OFF)
+                .setCaptureRequestOption(CaptureRequest.SENSOR_SENSITIVITY, clampedIso)
+                .setCaptureRequestOption(CaptureRequest.SENSOR_EXPOSURE_TIME, clampedExpNs)
+                .build()
+            c2Control.setCaptureRequestOptions(manualOpts)
+            result.success(
+                mapOf(
+                    "applied" to true,
+                    "mode" to "manual",
+                    "iso" to clampedIso,
+                    "exposureTimeNs" to clampedExpNs,
+                )
+            )
+        } catch (e: Exception) {
+            result.error("MANUAL_EXPOSURE_FAILED", e.message, null)
+        }
+    }
+
+    /**
+     * 硬件常亮补光灯（Torch）开关
+     */
+    private fun handleSetTorch(call: MethodCall, result: MethodChannel.Result) {
+        val enabled = call.argument<Boolean>("enabled") ?: false
+        try {
+            camera?.cameraControl?.enableTorch(enabled)
+            result.success(true)
+        } catch (e: Exception) {
+            result.error("TORCH_FAILED", e.message, null)
+        }
+    }
+
+    /**
      * 点击对焦 + 对焦点曝光（行业最佳实践）
      * x, y: 归一化坐标 [0, 1]，原点在左上角
      * 使用 CameraX FocusMeteringAction + SurfaceOrientedMeteringPointFactory
@@ -2497,8 +2600,8 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
         bgExecutor.execute {
             val filePath = call.argument<String>("filePath")
             val params = call.argument<Map<String, Any>>("params")
-            val maxDimension = call.argument<Int>("maxDimension") ?: 4096
-            val jpegQuality = (call.argument<Int>("jpegQuality") ?: 88).coerceIn(60, 95)
+            val maxDimension = call.argument<Int>("maxDimension") ?: 12000
+            val jpegQuality = (call.argument<Int>("jpegQuality") ?: 88).coerceIn(60, 98)
 
             if (params == null) {
                 result.error("INVALID_ARG", "params required", null)
@@ -2617,7 +2720,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                     drawWatermarkOnCanvas(canvas, call)
                 }
 
-                val jpegQuality = (call.argument<Int>("jpegQuality") ?: 88).coerceIn(60, 95)
+                val jpegQuality = (call.argument<Int>("jpegQuality") ?: 88).coerceIn(60, 98)
                 val outFile = File(
                     flutterPluginBinding.applicationContext.cacheDir,
                     "gpu_overlay_${System.currentTimeMillis()}.jpg"
@@ -2644,7 +2747,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                 val firstImagePath = call.argument<String>("firstImagePath")
                 val secondImageBytes = call.argument<ByteArray>("secondImageBytes")
                 val blend = ((call.argument<Double>("blend") ?: 0.5).coerceIn(0.0, 1.0)).toFloat()
-                val jpegQuality = (call.argument<Int>("jpegQuality") ?: 90).coerceIn(60, 95)
+                val jpegQuality = (call.argument<Int>("jpegQuality") ?: 90).coerceIn(60, 98)
                 if (firstImagePath.isNullOrEmpty() || secondImageBytes == null || secondImageBytes.isEmpty()) {
                     result.error("INVALID_ARG", "firstImagePath and secondImageBytes are required", null)
                     return@execute

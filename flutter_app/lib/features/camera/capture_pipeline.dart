@@ -45,13 +45,13 @@ class CapturePipeline {
 
   /// 输出图像最大边长（像素）。超过此値时等比缩小画布。
   /// 各清晰度档位的输出最大边长（像素）
-  static const int kMaxDimLow = 1920; // 低画质：1920p 长边，~2MP
-  static const int kMaxDimMid = 3264; // 中画质：2688p 长边，明显高于低档且仍保持较好处理速度
-  static const int kMaxDimHigh = 4096; // 高画质：4K 长边，~12MP
+  static const int kMaxDimLow = 12000; // 已统一锁定原尺寸高画质直出
+  static const int kMaxDimMid = 12000; // 已统一锁定原尺寸高画质直出
+  static const int kMaxDimHigh = 12000; // 传感器原尺寸直出上限（不压缩降采）
   /// 各清晰度档位的 JPEG 编码质量
-  static const int kJpegQualityLow = 82; // 对齐竞品低画质 ~385 KB
-  static const int kJpegQualityMid = 92; // 中画质略提质量，拉开与低档差异
-  static const int kJpegQualityHigh = 95;
+  static const int kJpegQualityLow = 98; // 对齐竞品低画质 ~385 KB
+  static const int kJpegQualityMid = 98; // 中画质略提质量，拉开与低档差异
+  static const int kJpegQualityHigh = 98;
 
   CapturePipeline({required this.camera});
 

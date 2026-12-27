@@ -36,6 +36,9 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   int _countdown = 0;
   Timer? _countdownTimer;
   bool _importing = false;
+  bool _resuming = false;
+  bool _deckOpen = false;
+  String _paperStyle = 'white';
 
   static const _ratioOrderByCategory = <String, List<String>>{
     'film': ['ratio_3_2', 'ratio_4_3', 'ratio_1_1', 'ratio_16_9'],
@@ -97,10 +100,17 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   }
 
   Future<void> _resumePreview() async {
-    if (!mounted) return;
+    if (!mounted || _resuming) return;
+    _resuming = true;
     final camState = ref.read(cameraAppProvider);
     final svc = ref.read(cameraServiceProvider.notifier);
     try {
+      // 借鉴 CamerAwesome 状态机：切回页面先解绑旧 Surface，再短暂等待后重新初始化，避免黑屏
+      await svc
+          .stopPreview()
+          .timeout(const Duration(milliseconds: 800), onTimeout: () {});
+      await Future<void>.delayed(const Duration(milliseconds: 120));
+      if (!mounted) return;
       await svc
           .initCamera(resolution: camState.previewResolutionTag)
           .timeout(const Duration(seconds: 3), onTimeout: () {});
@@ -108,7 +118,9 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
       await ref
           .read(cameraAppProvider.notifier)
           .resyncLifecycleTransaction(reason: 'loneResume');
-    } catch (_) {}
+    } catch (_) {} finally {
+      _resuming = false;
+    }
   }
 
   double _ratioAspect(String? ratioId, String category) {
@@ -291,6 +303,21 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     }
   }
 
+  static const List<(String id, String label, Color color)> _paperOptions = [
+    ('white', '暖白', Color(0xFFFAF8F4)),
+    ('cream', '米黄', Color(0xFFEFE6D5)),
+    ('black', '黑边', Color(0xFF161616)),
+    ('gray', '雾灰', Color(0xFFDCDAD5)),
+    ('sage', '鼠尾草', Color(0xFFCFD7CE)),
+    ('frosted', '毛玻璃', Color(0xFFE7ECEF)),
+  ];
+
+  void _selectPaperStyle(String style) {
+    HapticFeedback.selectionClick();
+    LoneWatermarkRenderer.instantPaperStyle = style;
+    setState(() => _paperStyle = style);
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<int>(loneCameraResumeTickProvider, (prev, next) {
@@ -398,6 +425,8 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     cameraId: activeEntry.id,
                     category: category,
                     aspectRatio: aspect,
+                    sourceAspectRatio: camSvc.previewSourceAspectRatio,
+                    paperStyle: _paperStyle,
                     showWatermark: wmOn,
                     showFlash: _showFlash,
                     countdown: _countdown,
@@ -443,62 +472,150 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                       notifier.flipCamera();
                     },
                   ),
-                ],
-              ),
-            ),
-
-            // ── 4. 三大分类切换 Tab（胶片 / CCD / 拍立得） ──
-            Container(
-              height: 42,
-              decoration: const BoxDecoration(
-                color: AppTheme.backgroundColor,
-                border: Border(
-                  bottom: BorderSide(color: AppTheme.hairlineColor, width: 0.6),
-                ),
-              ),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  _CategoryTab(
-                    label: '胶片',
-                    active: _selectedCategory == 'film',
-                    onTap: () => _selectCategory('film'),
-                  ),
-                  const SizedBox(width: 30),
-                  _CategoryTab(
-                    label: 'CCD',
-                    active: _selectedCategory == 'ccd',
-                    onTap: () => _selectCategory('ccd'),
-                  ),
-                  const SizedBox(width: 30),
-                  _CategoryTab(
-                    label: '拍立得',
-                    active: _selectedCategory == 'instant',
-                    onTap: () => _selectCategory('instant'),
+                  const SizedBox(width: 8),
+                  _MiniOutlineBtn(
+                    label: _deckOpen ? '收起 ▾' : '相机 ▴',
+                    onTap: () {
+                      HapticFeedback.selectionClick();
+                      setState(() => _deckOpen = !_deckOpen);
+                    },
                   ),
                 ],
               ),
             ),
 
-            // ── 5. 当前分类 2 台极简相机卡片 ──
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-              child: Row(
+            // ── 4 & 5. 可折叠相机与相纸抽屉（默认收起，把空间留给取景画面） ──
+            AnimatedCrossFade(
+              duration: const Duration(milliseconds: 240),
+              crossFadeState: _deckOpen
+                  ? CrossFadeState.showSecond
+                  : CrossFadeState.showFirst,
+              firstChild: const SizedBox(width: double.infinity, height: 0),
+              secondChild: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  for (var i = 0; i < categoryCameras.length; i++) ...[
-                    if (i > 0) const SizedBox(width: 10),
-                    Expanded(
-                      child: _LoneCameraCard(
-                        entry: categoryCameras[i],
-                        isActive: st.activeCameraId == categoryCameras[i].id,
-                        subtitle: _cameraSubtitle(categoryCameras[i]),
-                        onTap: () {
-                          HapticFeedback.selectionClick();
-                          notifier.switchToCamera(categoryCameras[i].id);
+                  if (_selectedCategory == 'instant')
+                    SizedBox(
+                      height: 38,
+                      child: ListView.separated(
+                        scrollDirection: Axis.horizontal,
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 5),
+                        itemCount: _paperOptions.length,
+                        separatorBuilder: (_, __) => const SizedBox(width: 8),
+                        itemBuilder: (context, i) {
+                          final (id, label, color) = _paperOptions[i];
+                          final active = _paperStyle == id;
+                          return GestureDetector(
+                            onTap: () => _selectPaperStyle(id),
+                            child: Container(
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              decoration: BoxDecoration(
+                                color: active
+                                    ? const Color(0xFF23201B)
+                                    : const Color(0xFF151515),
+                                borderRadius: BorderRadius.circular(6),
+                                border: Border.all(
+                                  color: active
+                                      ? AppTheme.accentColor
+                                      : AppTheme.hairlineColor,
+                                  width: 0.9,
+                                ),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Container(
+                                    width: 9,
+                                    height: 9,
+                                    decoration: BoxDecoration(
+                                      color: color,
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: const Color(0x66FFFFFF),
+                                        width: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 5),
+                                  Text(
+                                    label,
+                                    style: TextStyle(
+                                      color: active
+                                          ? AppTheme.primaryColor
+                                          : AppTheme.warmGray,
+                                      fontSize: 11.5,
+                                      fontWeight: active
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
                         },
                       ),
                     ),
-                  ],
+                  Container(
+                    height: 42,
+                    decoration: const BoxDecoration(
+                      color: AppTheme.backgroundColor,
+                      border: Border(
+                        bottom: BorderSide(
+                            color: AppTheme.hairlineColor, width: 0.6),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        _CategoryTab(
+                          label: '胶片',
+                          active: _selectedCategory == 'film',
+                          onTap: () => _selectCategory('film'),
+                        ),
+                        const SizedBox(width: 30),
+                        _CategoryTab(
+                          label: 'CCD',
+                          active: _selectedCategory == 'ccd',
+                          onTap: () => _selectCategory('ccd'),
+                        ),
+                        const SizedBox(width: 30),
+                        _CategoryTab(
+                          label: '拍立得',
+                          active: _selectedCategory == 'instant',
+                          onTap: () => _selectCategory('instant'),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    height: 82,
+                    child: ListView.separated(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
+                      itemCount: categoryCameras.length,
+                      separatorBuilder: (_, __) => const SizedBox(width: 10),
+                      itemBuilder: (context, i) {
+                        final camEntry = categoryCameras[i];
+                        return SizedBox(
+                          width: categoryCameras.length <= 2
+                              ? (MediaQuery.of(context).size.width - 42) / 2
+                              : 152,
+                          child: _LoneCameraCard(
+                            entry: camEntry,
+                            isActive: st.activeCameraId == camEntry.id,
+                            subtitle: _cameraSubtitle(camEntry),
+                            onTap: () {
+                              HapticFeedback.selectionClick();
+                              notifier.switchToCamera(camEntry.id);
+                            },
+                          ),
+                        );
+                      },
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -800,6 +917,8 @@ class _LoneFramedViewfinder extends StatelessWidget {
   final String cameraId;
   final String category;
   final double aspectRatio;
+  final double sourceAspectRatio;
+  final String paperStyle;
   final bool showWatermark;
   final bool showFlash;
   final int countdown;
@@ -809,6 +928,8 @@ class _LoneFramedViewfinder extends StatelessWidget {
     required this.cameraId,
     required this.category,
     required this.aspectRatio,
+    required this.sourceAspectRatio,
+    required this.paperStyle,
     required this.showWatermark,
     required this.showFlash,
     required this.countdown,
@@ -829,14 +950,24 @@ class _LoneFramedViewfinder extends StatelessWidget {
       fit: StackFit.expand,
       children: [
         if (textureId != null)
-          FittedBox(
-            fit: BoxFit.cover,
-            clipBehavior: Clip.hardEdge,
-            child: SizedBox(
-              width: aspectRatio >= 1 ? 1080 : 1080 * aspectRatio,
-              height: aspectRatio >= 1 ? 1080 / aspectRatio : 1080,
-              child: Texture(textureId: textureId!),
-            ),
+          Builder(
+            builder: (_) {
+              // 使用传感器真实宽高比 previewSourceAspectRatio 渲染 Texture，杜绝拉伸与畸变
+              final safeSrc = (sourceAspectRatio.isFinite &&
+                      sourceAspectRatio > 0.2 &&
+                      sourceAspectRatio < 5.0)
+                  ? sourceAspectRatio
+                  : aspectRatio;
+              return FittedBox(
+                fit: BoxFit.cover,
+                clipBehavior: Clip.hardEdge,
+                child: SizedBox(
+                  width: safeSrc >= 1 ? 1080 : 1080 * safeSrc,
+                  height: safeSrc >= 1 ? 1080 / safeSrc : 1080,
+                  child: Texture(textureId: textureId!),
+                ),
+              );
+            },
           )
         else
           Container(
@@ -888,7 +1019,7 @@ class _LoneFramedViewfinder extends StatelessWidget {
     );
 
     if (category == 'film') {
-      final stock = cameraId == 'lone_portra' ? 'LONE 400' : 'LONE 200';
+      final stock = cameraId == 'lone_portra' ? 'LONE 400' : cameraId == 'lone_gold' ? 'LONE 200' : cameraId.toUpperCase().replaceAll('_', ' ');
       final fmt = (aspectRatio > 0.9 && aspectRatio < 1.12) ? '120' : '135';
       return AspectRatio(
         aspectRatio: aspectRatio * 0.94,
@@ -914,7 +1045,7 @@ class _LoneFramedViewfinder extends StatelessWidget {
               ),
               Expanded(
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(10),
                   child: liveView,
                 ),
               ),
@@ -937,20 +1068,26 @@ class _LoneFramedViewfinder extends StatelessWidget {
     }
 
     if (category == 'instant') {
-      final isSq = cameraId == 'lone_inst_sq';
-      final label = isSq ? 'INST SQ · $yyyy.$mm.$dd' : 'INST MINI · $yy.$mm.$dd';
+      final isSq = cameraId == 'lone_inst_sq' || cameraId == 'inst_sqc';
+      final camTag =
+          cameraId.toUpperCase().replaceAll('LONE_', '').replaceAll('_', ' ');
+      final label = isSq ? '$camTag · $yyyy.$mm.$dd' : '$camTag · $yy.$mm.$dd';
+      final paperBg = LoneWatermarkRenderer.instantBgColor(paperStyle);
+      final paperInk = LoneWatermarkRenderer.instantInkColor(paperStyle);
       return AspectRatio(
         aspectRatio: isSq ? 0.84 : 0.68,
         child: Container(
           padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-          color: const Color(0xFFFAF8F4),
+          color: paperBg,
           child: Column(
             children: [
               Expanded(
                 child: Container(
                   decoration: BoxDecoration(
                     border: Border.all(
-                      color: const Color(0x1F000000),
+                      color: paperStyle == 'black'
+                          ? const Color(0x28FFFFFF)
+                          : const Color(0x1F000000),
                       width: 0.8,
                     ),
                   ),
@@ -964,7 +1101,7 @@ class _LoneFramedViewfinder extends StatelessWidget {
                       ? Text(
                           label,
                           style: TextStyle(
-                            color: const Color(0xFF3A3732),
+                            color: paperInk,
                             fontSize: 11,
                             fontStyle: isSq ? FontStyle.italic : FontStyle.normal,
                             fontWeight: isSq ? FontWeight.w400 : FontWeight.w300,
