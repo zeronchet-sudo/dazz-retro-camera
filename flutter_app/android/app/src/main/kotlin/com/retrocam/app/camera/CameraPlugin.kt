@@ -1636,7 +1636,7 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
                     Log.w(TAG, "setZoomRatio($clamped) async failed: ${e.message}")
                     result.success(clamped.toDouble())
                 }
-            }, ContextCompat.getMainExecutor(context))
+            }, ContextCompat.getMainExecutor(flutterPluginBinding.applicationContext))
         } catch (e: Exception) {
             Log.w(TAG, "setZoomRatio($clamped) failed: ${e.message}")
             result.error("ZOOM_FAILED", e.message, null)
