@@ -39,7 +39,7 @@ const _kSurface = Color(0xFF2C2C2E);
 const _kDivider = Color(0xFF3A3A3C);
 const _kTextPrimary = Colors.white;
 const _kTextSecondary = Color(0xFF8E8E93);
-const _kOrange = Color(0xFFFF9500);
+const _kOrange = Color(0xFFE5A558);
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 主面板入口
@@ -1804,36 +1804,67 @@ class _CameraCell extends StatelessWidget {
                   width: 64,
                   height: 64,
                   decoration: BoxDecoration(
-                    color: _kSurface,
-                    borderRadius: BorderRadius.circular(12),
-                    border: isActive
-                        ? Border.all(color: _kOrange, width: 2.5)
-                        : null,
+                    color: isActive
+                        ? const Color(0xFF1C1A16)
+                        : const Color(0xFF141414),
+                    borderRadius: BorderRadius.circular(6),
+                    border: Border.all(
+                      color: isActive
+                          ? const Color(0xFFE5A558)
+                          : const Color(0xFF2A2926),
+                      width: isActive ? 1.2 : 0.8,
+                    ),
                   ),
-                  child: (entry.iconPath?.isNotEmpty ?? false)
-                      ? ClipRRect(
-                          borderRadius: BorderRadius.circular(10),
-                          child: Image.asset(
-                            entry.iconPath!,
-                            width: 64,
-                            height: 64,
-                            fit: BoxFit.cover,
-                            errorBuilder: (_, __, ___) => Center(
-                              child: Icon(
-                                Icons.camera_alt_outlined,
-                                color: isActive ? _kOrange : _kTextSecondary,
-                                size: 28,
-                              ),
-                            ),
-                          ),
-                        )
-                      : Center(
-                          child: Icon(
-                            Icons.camera_alt_outlined,
-                            color: isActive ? _kOrange : _kTextSecondary,
-                            size: 28,
-                          ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(
+                        entry.category == 'film'
+                            ? 'FILM'
+                            : entry.category == 'ccd'
+                                ? 'CCD'
+                                : 'INST',
+                        style: TextStyle(
+                          color: isActive
+                              ? const Color(0xFFE5A558)
+                              : const Color(0xFF8C8881),
+                          fontSize: 9,
+                          fontWeight: FontWeight.w500,
+                          letterSpacing: 1.4,
                         ),
+                      ),
+                      const SizedBox(height: 4),
+                      Container(
+                        width: 14,
+                        height: 1.2,
+                        color: isActive
+                            ? const Color(0xFFE5A558)
+                            : const Color(0xFF2A2926),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        entry.id == 'lone_portra'
+                            ? '400'
+                            : entry.id == 'lone_gold'
+                                ? '200'
+                                : entry.id == 'lone_ccd_04'
+                                    ? '04'
+                                    : entry.id == 'lone_ccd_pro'
+                                        ? 'PRO'
+                                        : entry.id == 'lone_inst_sq'
+                                            ? 'SQ'
+                                            : 'MINI',
+                        style: TextStyle(
+                          color: isActive
+                              ? const Color(0xFFF2EFE9)
+                              : const Color(0xFFB8B3AA),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 // 收藏角标：左上角黄色五角星
                 if (isFavorite)

@@ -1,6 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../features/camera/camera_screen.dart';
+import '../features/camera/lone_camera_screen.dart';
 import '../features/gallery/gallery_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/settings/settings_screen.dart';
@@ -26,12 +26,12 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           return LoneShell(navigationShell: navigationShell);
         },
         branches: [
-          // Tab 1: 相机
+          // Tab 1: 相机（1:1 极简 lone 主界面）
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: AppRoutes.camera,
-                builder: (context, state) => CameraScreen(
+                builder: (context, state) => LoneCameraScreen(
                   initialCameraId: state.uri.queryParameters['cameraId'],
                 ),
               ),
@@ -57,10 +57,9 @@ final appRouterProvider = Provider<GoRouter>((ref) {
           ),
         ],
       ),
-      // 保留原有深链与独立推入页面路由，避免破坏现有跳转
       GoRoute(
         path: AppRoutes.cameraLaunch,
-        builder: (context, state) => CameraScreen(
+        builder: (context, state) => LoneCameraScreen(
           initialCameraId: state.uri.queryParameters['cameraId'],
         ),
       ),

@@ -482,7 +482,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
         final upper = p.name.toUpperCase();
         if (upper == 'DAZZ' ||
             upper.endsWith('/DAZZ') ||
-            upper.contains('DAZZ')) {
+            (upper.contains('LONE') || upper.contains('DAZZ'))) {
           dazzPath = p;
           break;
         }
@@ -497,7 +497,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
             start: 0, end: rootCount.clamp(0, 5000));
         assets = rootAssets.where((a) {
           final title = (a.title ?? '').toLowerCase();
-          return title.startsWith('dazz_') || title.contains('dazz');
+          return title.startsWith('lone_') || title.contains('lone') || title.startsWith('dazz_') || title.contains('dazz');
         }).toList();
       } else {
         final count = await dazzPath.assetCountAsync;
@@ -1350,7 +1350,7 @@ class _PhotoDetailPageState extends State<PhotoDetailPage> {
       await Share.shareXFiles(
         [XFile(file.path)],
         text:
-            'Shot with DAZZ${_cameraName.isNotEmpty ? " · $_cameraName" : ""}',
+            'Shot with lone${_cameraName.isNotEmpty ? " · $_cameraName" : ""}',
       );
     } catch (e) {
       if (!mounted) return;

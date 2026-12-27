@@ -194,7 +194,8 @@ class CapturePipeline {
             final hasWatermark =
                 selectedWatermarkId.isNotEmpty && selectedWatermarkId != 'none';
             final hasMinimap = minimapNormalizedRect != null;
-            if (!hasFrame &&
+            if (!LoneWatermarkRenderer.isLoneCamera(camera.id) &&
+                !hasFrame &&
                 !hasWatermark &&
                 !hasMinimap &&
                 !needsDartOnlyPost) {
@@ -691,10 +692,26 @@ class CapturePipeline {
               effectiveQuarter: nativeEffectiveQuarter,
               jpegQuality: jpegQuality,
             );
+            var cfBytes = fallbackRotated.bytes;
+            var cfW = fallbackRotated.width;
+            var cfH = fallbackRotated.height;
+            if (isLoneCam) {
+              cfBytes = await LoneWatermarkRenderer.applyToJpeg(
+                inputBytes: cfBytes,
+                cameraId: camera.id,
+                showDateText: loneShowDate,
+                jpegQuality: jpegQuality,
+              );
+              final dims = _readJpegDimensions(cfBytes);
+              if (dims != null) {
+                cfW = dims[0];
+                cfH = dims[1];
+              }
+            }
             return CaptureResult(
-              bytes: fallbackRotated.bytes,
-              outputWidth: fallbackRotated.width,
-              outputHeight: fallbackRotated.height,
+              bytes: cfBytes,
+              outputWidth: cfW,
+              outputHeight: cfH,
             );
           }
         }
@@ -942,7 +959,9 @@ class CapturePipeline {
       }
 
       // ── 4g. 水印 ──────────────────────────────────────────────────────────────
-      if (selectedWatermarkId.isNotEmpty && selectedWatermarkId != 'none') {
+      if (!LoneWatermarkRenderer.isLoneCamera(camera.id) &&
+          selectedWatermarkId.isNotEmpty &&
+          selectedWatermarkId != 'none') {
         _drawWatermark(
           canvas,
           frameOffsetX + leftPx,
