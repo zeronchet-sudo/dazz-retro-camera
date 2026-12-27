@@ -1615,11 +1615,30 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     // ─────────────────────────────────────────────
 
     private fun handleSetZoom(call: MethodCall, result: MethodChannel.Result) {
-        val zoom = call.argument<Double>("zoom") ?: 1.0
-        try {
-            camera?.cameraControl?.setZoomRatio(zoom.toFloat())
+        val cam = camera
+        if (cam == null) {
+            Log.w(TAG, "handleSetZoom skipped: camera is null")
             result.success(null)
+            return
+        }
+        val requested = (call.argument<Double>("zoom") ?: 1.0).toFloat()
+        val zState = cam.cameraInfo.zoomState.value
+        val minZ = zState?.minZoomRatio ?: 1.0f
+        val maxZ = zState?.maxZoomRatio ?: 8.0f
+        val clamped = requested.coerceIn(minZ, maxZ)
+        try {
+            val future = cam.cameraControl.setZoomRatio(clamped)
+            future.addListener({
+                try {
+                    future.get()
+                    result.success(clamped.toDouble())
+                } catch (e: Exception) {
+                    Log.w(TAG, "setZoomRatio($clamped) async failed: ${e.message}")
+                    result.success(clamped.toDouble())
+                }
+            }, ContextCompat.getMainExecutor(context))
         } catch (e: Exception) {
+            Log.w(TAG, "setZoomRatio($clamped) failed: ${e.message}")
             result.error("ZOOM_FAILED", e.message, null)
         }
     }

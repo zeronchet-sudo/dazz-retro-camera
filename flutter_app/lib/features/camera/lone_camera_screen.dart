@@ -52,6 +52,27 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     'instant': ['ratio_1_1', 'ratio_3_4', 'ratio_4_3'],
   };
 
+  /// 胶片焦段（以手机主摄等效 28mm 为基准 1.00×）
+  static const _filmFocalStops = <(String, double)>[
+    ('28mm', 1.00),
+    ('35mm', 1.25),
+    ('40mm', 1.43),
+    ('50mm', 1.79),
+  ];
+
+  static const _defaultZoomStops = <(String, double)>[
+    ('1×', 1.00),
+    ('1.5×', 1.50),
+    ('2×', 2.00),
+  ];
+
+  String _activeFilmFocalLabel() {
+    for (final (label, z) in _filmFocalStops) {
+      if ((_zoom - z).abs() < 0.08) return label;
+    }
+    return '28mm';
+  }
+
   @override
   void initState() {
     super.initState();
@@ -346,6 +367,8 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     HapticFeedback.selectionClick();
     setState(() => _zoom = z);
     ref.read(cameraAppProvider.notifier).setZoom(z);
+    // 直接下发原生 CameraX setZoomRatio，避免节流定时器吞掉点击或切镜后状态不一致
+    unawaited(ref.read(cameraServiceProvider.notifier).setZoom(z));
   }
 
   void _stepHardwareEv(double delta) {
@@ -635,7 +658,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
       'instant' => '拍立得',
       _ => '胶片',
     };
-    final focalLabel = st.camera?.focalLengthLabel ?? '35mm';
+    final focalLabel = category == 'film' ? _activeFilmFocalLabel() : (st.camera?.focalLengthLabel ?? '35mm');
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -745,25 +768,27 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            for (final z in const [1.0, 1.5, 2.0])
+                            for (final (label, z) in (category == 'film'
+                                ? _filmFocalStops
+                                : _defaultZoomStops))
                               GestureDetector(
                                 onTap: () => _setHardwareZoom(z),
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(
-                                      horizontal: 9, vertical: 5),
+                                      horizontal: 7, vertical: 5),
                                   decoration: BoxDecoration(
-                                    color: (_zoom - z).abs() < 0.05
+                                    color: (_zoom - z).abs() < 0.08
                                         ? const Color(0xFF2E2A24)
                                         : Colors.transparent,
                                     borderRadius: BorderRadius.circular(99),
                                   ),
                                   child: Text(
-                                    z == 1.5 ? '1.5×' : '${z.toInt()}×',
+                                    label,
                                     style: TextStyle(
-                                      color: (_zoom - z).abs() < 0.05
+                                      color: (_zoom - z).abs() < 0.08
                                           ? AppTheme.accentColor
                                           : AppTheme.warmGray,
-                                      fontSize: 12,
+                                      fontSize: category == 'film' ? 11 : 12,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
