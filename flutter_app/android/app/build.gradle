@@ -19,7 +19,7 @@ android {
     }
 
     defaultConfig {
-        applicationId = "com.retrocam.app"
+        applicationId = "com.lone.camera"
         minSdk = 26
         targetSdk = 36
         versionCode = flutter.versionCode

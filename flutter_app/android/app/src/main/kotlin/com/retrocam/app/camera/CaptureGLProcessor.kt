@@ -664,18 +664,8 @@ vec3 applyFilmArtifacts(vec3 color, vec2 uv, float dustAmount, float scratchAmou
 }
 
 vec3 applyDehaze(vec3 c, float amount) {
-    if (amount < 0.001) return c;
-    float minC = min(c.r, min(c.g, c.b));
-    float maxC = max(c.r, max(c.g, c.b));
-    float haze = clamp(minC * 0.65 + (1.0 - (maxC - minC)) * 0.35, 0.0, 1.0);
-    float gain = 1.0 + amount * 0.55;
-    float offset = haze * amount * 0.12;
-    vec3 outColor = vec3(
-        clamp((c.r - offset) * gain, 0.0, 1.0),
-        clamp((c.g - offset) * gain, 0.0, 1.0),
-        clamp((c.b - offset * 1.05) * gain, 0.0, 1.0)
-    );
-    return outColor;
+    // Route B: strict preview/capture parity — CameraGLRenderer preview has no dehaze pass.
+    return c;
 }
 
 float filmicCurve(float x, float toe, float shoulder) {

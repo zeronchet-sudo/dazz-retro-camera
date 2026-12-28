@@ -490,7 +490,7 @@ class PreviewRenderParams {
           (activeFilter?.sharpness ?? 1.0) *
           (1.0 - effectiveBeautyStrength * 0.26))
       .clamp(0.5, 2.0);
-  double get effectiveDehaze => (defaultLook.dehaze / 10.0).clamp(0.0, 1.0);
+  double get effectiveDehaze => 0.0; // Route B: aligned with CameraGLRenderer preview (no capture-only dehaze)
   double get highlightWarmAmount =>
       defaultLook.highlightWarmAmount.clamp(0.0, 1.0);
   double get toneMapToe => defaultLook.toneMapToe.clamp(0.0, 1.0);

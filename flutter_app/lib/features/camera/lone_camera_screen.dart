@@ -454,6 +454,127 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
     );
   }
 
+  void _showBeautySheet(CameraAppState st) {
+    HapticFeedback.selectionClick();
+    final notifier = ref.read(cameraAppProvider.notifier);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppTheme.surfaceColor,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        side: BorderSide(color: AppTheme.hairlineColor, width: 0.6),
+      ),
+      builder: (ctx) {
+        double value = st.beautyStrength;
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            void apply(double v) {
+              setSheetState(() => value = v);
+              notifier.setBeautyStrength(v);
+            }
+            final presets = <(String, double)>[
+              ('关', 0.0),
+              ('轻', 0.30),
+              ('柔', 0.55),
+              ('强', 0.80),
+            ];
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 18, 20, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          '美颜磨皮',
+                          style: TextStyle(
+                            color: AppTheme.primaryColor,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                            letterSpacing: 0.6,
+                          ),
+                        ),
+                        Text(
+                          '${(value * 100).round()}%',
+                          style: const TextStyle(
+                            color: AppTheme.accentColor,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: presets.map((p) {
+                        final active = (value - p.$2).abs() < 0.04;
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            child: GestureDetector(
+                              onTap: () {
+                                HapticFeedback.selectionClick();
+                                apply(p.$2);
+                              },
+                              child: Container(
+                                height: 36,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  color: active
+                                      ? AppTheme.primaryColor
+                                      : AppTheme.backgroundColor,
+                                  borderRadius: BorderRadius.circular(999),
+                                  border: Border.all(
+                                    color: active
+                                        ? AppTheme.primaryColor
+                                        : AppTheme.hairlineColor,
+                                    width: 0.8,
+                                  ),
+                                ),
+                                child: Text(
+                                  p.$1,
+                                  style: TextStyle(
+                                    color: active
+                                        ? AppTheme.backgroundColor
+                                        : AppTheme.primaryColor,
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                    const SizedBox(height: 12),
+                    SliderTheme(
+                      data: SliderTheme.of(ctx).copyWith(
+                        activeTrackColor: AppTheme.accentColor,
+                        inactiveTrackColor: AppTheme.hairlineColor,
+                        thumbColor: AppTheme.primaryColor,
+                        overlayColor: const Color(0x22D9B99B),
+                      ),
+                      child: Slider(
+                        value: value,
+                        min: 0.0,
+                        max: 1.0,
+                        onChanged: apply,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _showWatermarkSheet(CameraAppState st, bool wmOn) {
     showModalBottomSheet<void>(
       context: context,
@@ -664,7 +785,6 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
       'nikon' => '尼康云创',
       _ => '胶片',
     };
-    final focalLabel = st.camera?.focalLengthLabel ?? '35mm';
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -855,7 +975,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
               ),
             ),
 
-            // ── 3. 元信息条：PORTRA · 胶片 · 35mm + 翻转 / 导入 ──
+            // ── 3. 元信息条：PORTRA · 胶片 + 翻转 / 导入 ──
             Container(
               height: 44,
               padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -870,7 +990,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                 children: [
                   Expanded(
                     child: Text(
-                      '${activeEntry.name} · $categoryLabel · $focalLabel',
+                      '${activeEntry.name} · $categoryLabel',
                       style: const TextStyle(
                         color: AppTheme.warmGray,
                         fontSize: 11,
@@ -879,6 +999,13 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
+                  _MiniOutlineBtn(
+                    label: st.beautyStrength > 0.01
+                        ? '美颜 ${(st.beautyStrength * 100).round()}%'
+                        : '美颜',
+                    onTap: () => _showBeautySheet(st),
+                  ),
+                  const SizedBox(width: 8),
                   _MiniOutlineBtn(
                     label: '导入',
                     onTap: _importing ? null : () => _importAndDevelop(st),
@@ -1002,7 +1129,7 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
                     ),
                   ),
                   SizedBox(
-                    height: 96,
+                    height: 72,
                     child: ListView.separated(
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 10),
@@ -1123,17 +1250,12 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
   }
 
   String _cameraSubtitle(CameraEntry entry) {
-    return entry.focalLengthLabel ?? '35mm';
-  }
-  String _unusedCameraSubtitle(CameraEntry entry) {
     return switch (entry.category) {
-      'film' => '3:2/4:3/1:1/16:9 · 35mm',
-      'ccd' => entry.id == 'lone_ccd_04'
-          ? '4:3/3:2/1:1/16:9 · 28mm'
-          : '4:3/3:2/1:1/16:9 · 35mm',
-      _ => entry.id == 'lone_inst_sq'
-          ? '1:1/3:4/4:3 · Square'
-          : '3:4/1:1/4:3 · Mini',
+      'film' => '胶片',
+      'ccd' => 'CCD',
+      'instant' => '拍立得',
+      'nikon' => '尼康云创',
+      _ => entry.category,
     };
   }
 }
@@ -1333,29 +1455,18 @@ class _LoneCameraCard extends StatelessWidget {
             width: isActive ? 1.1 : 0.7,
           ),
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              entry.name,
-              style: TextStyle(
-                color: isActive ? AppTheme.primaryColor : const Color(0xFFB8B3AA),
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                letterSpacing: 1.1,
-              ),
+        child: Center(
+          child: Text(
+            entry.name,
+            style: TextStyle(
+              color: isActive ? AppTheme.primaryColor : const Color(0xFFB8B3AA),
+              fontSize: 13.5,
+              fontWeight: FontWeight.w600,
+              letterSpacing: 1.1,
             ),
-            const SizedBox(height: 3),
-            Text(
-              subtitle,
-              style: const TextStyle(
-                color: AppTheme.warmGray,
-                fontSize: 10,
-                letterSpacing: 0.3,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ),
     );
@@ -1383,6 +1494,11 @@ class _InstantDevelopOverlayState extends State<_InstantDevelopOverlay>
   late final Animation<double> _slide;
   late final Animation<double> _veilOpacity;
   late final Animation<double> _imgOpacity;
+  bool _animStarted = false;
+
+  String get _cleanPath => widget.imagePath.startsWith('file://')
+      ? Uri.parse(widget.imagePath).toFilePath()
+      : widget.imagePath;
 
   @override
   void initState() {
@@ -1390,7 +1506,7 @@ class _InstantDevelopOverlayState extends State<_InstantDevelopOverlay>
     _ctrl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 2400),
-    )..forward();
+    );
     _slide = CurvedAnimation(
       parent: _ctrl,
       curve: const Interval(0.0, 0.22, curve: Curves.easeOutCubic),
@@ -1398,15 +1514,23 @@ class _InstantDevelopOverlayState extends State<_InstantDevelopOverlay>
     _veilOpacity = Tween<double>(begin: 0.96, end: 0.0).animate(
       CurvedAnimation(
         parent: _ctrl,
-        curve: const Interval(0.08, 0.95, curve: Curves.easeInOut),
+        curve: const Interval(0.10, 0.95, curve: Curves.easeInOut),
       ),
     );
     _imgOpacity = Tween<double>(begin: 0.08, end: 1.0).animate(
       CurvedAnimation(
         parent: _ctrl,
-        curve: const Interval(0.08, 0.92, curve: Curves.easeOut),
+        curve: const Interval(0.10, 0.92, curve: Curves.easeOut),
       ),
     );
+    // 兜底：若 350ms 内帧回调尚未触发，也强制启动动画，避免卡死
+    Future.delayed(const Duration(milliseconds: 350), _startAnimOnce);
+  }
+
+  void _startAnimOnce() {
+    if (!mounted || _animStarted) return;
+    _animStarted = true;
+    _ctrl.forward();
   }
 
   @override
@@ -1436,42 +1560,52 @@ class _InstantDevelopOverlayState extends State<_InstantDevelopOverlay>
                   Flexible(
                     child: Container(
                       padding: const EdgeInsets.fromLTRB(12, 12, 12, 34),
-                    decoration: BoxDecoration(
-                      color: bg,
-                      borderRadius: BorderRadius.circular(10),
-                      boxShadow: const [
-                        BoxShadow(
-                          color: Color(0x99000000),
-                          blurRadius: 28,
-                          offset: Offset(0, 14),
-                        ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(4),
-                      child: Stack(
-                        children: [
-                          Opacity(
-                            opacity: _imgOpacity.value,
-                            child: Image.file(
-                              File(widget.imagePath),
-                              fit: BoxFit.contain,
-                              gaplessPlayback: true,
-                              errorBuilder: (_, __, ___) => const SizedBox(
-                                width: 220,
-                                height: 220,
-                              ),
-                            ),
-                          ),
-                          Positioned.fill(
-                            child: IgnorePointer(
-                              child: Opacity(
-                                opacity: _veilOpacity.value,
-                                child: const ColoredBox(color: Color(0xFF1F1B16)),
-                              ),
-                            ),
+                      decoration: BoxDecoration(
+                        color: bg,
+                        borderRadius: BorderRadius.circular(10),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x99000000),
+                            blurRadius: 28,
+                            offset: Offset(0, 14),
                           ),
                         ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: Stack(
+                          children: [
+                            Opacity(
+                              opacity: _imgOpacity.value,
+                              child: Image.file(
+                                File(_cleanPath),
+                                cacheWidth: 960,
+                                fit: BoxFit.contain,
+                                gaplessPlayback: true,
+                                frameBuilder: (ctx, img, frame, sync) {
+                                  if (frame != null || sync) {
+                                    WidgetsBinding.instance.addPostFrameCallback(
+                                      (_) => _startAnimOnce(),
+                                    );
+                                  }
+                                  return img;
+                                },
+                                errorBuilder: (_, __, ___) => const SizedBox(
+                                  width: 220,
+                                  height: 220,
+                                  child: ColoredBox(color: Color(0xFF1F1B16)),
+                                ),
+                              ),
+                            ),
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: Opacity(
+                                  opacity: _veilOpacity.value,
+                                  child: const ColoredBox(color: Color(0xFF1F1B16)),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ),
