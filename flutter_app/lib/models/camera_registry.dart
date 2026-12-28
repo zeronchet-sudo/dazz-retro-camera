@@ -158,30 +158,6 @@ const List<CameraEntry> kAllCameras = [
     tags: ['胶片', '柯达暖调', '日常'],
   ),
   CameraEntry(
-    id:
-    name: 'FQS',
-    assetPath: 'assets/cameras/fqs.json',
-    category: 'film',
-    focalLengthLabel: '35mm',
-    premium: false,
-    sortOrder: 50,
-    iconPath: 'assets/thumbnails/cameras/fqs_icon.jpg',
-    description: '日系清冷富士 Superia 风格，低饱和绿青调与细腻暗部。',
-    tags: ['胶片', '日系', '清冷', '富士'],
-  ),
-  CameraEntry(
-    id:
-    name: 'FXN-R',
-    assetPath: 'assets/cameras/fxn_r.json',
-    category: 'film',
-    focalLengthLabel: '35mm',
-    premium: false,
-    sortOrder: 60,
-    iconPath: 'assets/thumbnails/cameras/fxn_r_icon.jpg',
-    description: '偏青冷调电影负片感，适合阴天、海边与街头人文。',
-    tags: ['胶片', '冷调', '电影感'],
-  ),
-  CameraEntry(
     id: 'u300',
     name: 'U300',
     assetPath: 'assets/cameras/u300.json',
@@ -230,18 +206,6 @@ const List<CameraEntry> kAllCameras = [
     iconPath: 'assets/thumbnails/cameras/d_classic_icon.jpg',
     description: '通透暖白早期专业数码感，层次鲜明、细节扎实。',
     tags: ['CCD', '暖白', '通透', '数码'],
-  ),
-  CameraEntry(
-    id:
-    name: 'CCD R',
-    assetPath: 'assets/cameras/ccd_r.json',
-    category: 'ccd',
-    focalLengthLabel: '35mm',
-    premium: false,
-    sortOrder: 130,
-    iconPath: 'assets/thumbnails/cameras/ccd_r_icon.jpg',
-    description: '经典冷蓝 CCD 卡片机直出，夜景与室内人像自带千禧氛围。',
-    tags: ['CCD', '冷蓝', '卡片机'],
   ),
   CameraEntry(
     id: 'd_classic',
