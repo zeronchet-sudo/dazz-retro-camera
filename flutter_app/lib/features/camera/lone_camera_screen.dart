@@ -1105,6 +1105,19 @@ class _LoneCameraScreenState extends ConsumerState<LoneCameraScreen>
             ),
           ],
         ),
+          ),
+          if (_developingPhotoPath != null)
+            Positioned.fill(
+              child: _InstantDevelopOverlay(
+                imagePath: _developingPhotoPath!,
+                paperStyle: _paperStyle,
+                onDismiss: () {
+                  _developDismissTimer?.cancel();
+                  if (mounted) setState(() => _developingPhotoPath = null);
+                },
+              ),
+            ),
+        ],
       ),
     );
   }
@@ -1344,19 +1357,6 @@ class _LoneCameraCard extends StatelessWidget {
             ),
           ],
         ),
-          ),
-          if (_developingPhotoPath != null)
-            Positioned.fill(
-              child: _InstantDevelopOverlay(
-                imagePath: _developingPhotoPath!,
-                paperStyle: _paperStyle,
-                onDismiss: () {
-                  _developDismissTimer?.cancel();
-                  if (mounted) setState(() => _developingPhotoPath = null);
-                },
-              ),
-            ),
-        ],
       ),
     );
   }
@@ -1480,7 +1480,7 @@ class _InstantDevelopOverlayState extends State<_InstantDevelopOverlay>
                   Text(
                     done ? '显影完成 · 已保存至相册' : '正在显影...',
                     style: TextStyle(
-                      color: done ? AppTheme.primaryColor : AppTheme.mutedColor,
+                      color: done ? AppTheme.primaryColor : AppTheme.warmGray,
                       fontSize: 12,
                       letterSpacing: 1.4,
                       fontWeight: FontWeight.w500,
