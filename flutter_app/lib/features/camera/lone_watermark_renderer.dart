@@ -12,10 +12,10 @@ class LoneWatermarkRenderer {
   static String instantPaperStyle = 'white';
 
   static const Set<String> _filmIds = {
-    'lone_portra', 'lone_gold', 'bw_classic', 'cpm35', 'fqs', 'fxn_r', 'u300', 'fisheye',
+    'lone_portra', 'lone_gold', 'lone_vitality', 'lone_filmic', 'lone_clr_portrait', 'bw_classic', 'cpm35', 'u300', 'fisheye',
   };
   static const Set<String> _ccdIds = {
-    'lone_ccd_04', 'lone_ccd_pro', 'ccd_r', 'd_classic', 'grd_r',
+    'lone_ccd_04', 'lone_ccd_pro', 'd_classic', 'grd_r',
   };
   static const Set<String> _instantIds = {
     'lone_inst_sq', 'lone_inst_mini', 'inst_c', 'inst_sqc',
@@ -133,7 +133,7 @@ class LoneWatermarkRenderer {
         final hh = now.hour.toString().padLeft(2, '0');
         final mi = now.minute.toString().padLeft(2, '0');
 
-        final isCool = cameraId == 'lone_ccd_04' || cameraId == 'ccd_r' || cameraId == 'grd_r';
+        final isCool = cameraId == 'lone_ccd_04' || cameraId == 'grd_r';
         final dateStr = isCool ? '$yyyy/$mm/$dd $hh:$mi' : '$yyyy.$mm.$dd';
         final textColor = isCool ? const Color(0xFF9EE7FF) : const Color(0xFFFFD966);
         final double fs = (w * 0.032).clamp(14.0, 110.0);

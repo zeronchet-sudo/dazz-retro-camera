@@ -10,7 +10,7 @@ class CameraEntry {
   final String id;
   final String name;
   final String assetPath;
-  final String category; // 'film' | 'ccd' | 'instant'
+  final String category; // 'film' | 'ccd' | 'instant' | 'nikon'
   final String? focalLengthLabel;
   final bool premium;
   final int sortOrder;
@@ -46,15 +46,15 @@ class CameraEntry {
 const List<String> kDefaultCameraOrder = [
   'lone_portra',
   'lone_gold',
+  'lone_vitality',
+  'lone_filmic',
+  'lone_clr_portrait',
   'bw_classic',
   'cpm35',
-  'fqs',
-  'fxn_r',
   'u300',
   'fisheye',
   'lone_ccd_04',
   'lone_ccd_pro',
-  'ccd_r',
   'd_classic',
   'grd_r',
   'lone_inst_sq',
@@ -73,7 +73,7 @@ const List<String> kWidgetLaunchCameraOrder = [
   'lone_inst_mini',
 ];
 
-/// lone 全量 17 台相机（3 大核心品类：胶片 8 / CCD 5 / 拍立得 4，全部免费）
+/// lone 全量 17 台相机（4 大核心品类：胶片 6 / CCD 4 / 拍立得 4 / 尼康云创 3，全部免费）
 const List<CameraEntry> kAllCameras = [
   // ── 胶片系列（Film, 8 台）──────────────────────────────────────────────────
   CameraEntry(
@@ -101,6 +101,39 @@ const List<CameraEntry> kAllCameras = [
     tags: ['胶片', '暖金', '街拍', '鲜活'],
   ),
   CameraEntry(
+    id: 'lone_vitality',
+    name: 'VITALITY',
+    assetPath: 'assets/cameras/lone_vitality.json',
+    category: 'nikon',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 25,
+    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    description: '复刻尼康云创 VitalityFilm_Pmango：明亮奶油白、青蓝通透与亮肤锐利。',
+  ),
+  CameraEntry(
+    id: 'lone_filmic',
+    name: 'FILMIC',
+    assetPath: 'assets/cameras/lone_filmic.json',
+    category: 'nikon',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 28,
+    iconPath: 'assets/thumbnails/cameras/lone_gold_icon.jpg',
+    description: '复刻尼康云创 Filmic_Fabio：青灰蓝天、暖赭石高光与电影反差。',
+  ),
+  CameraEntry(
+    id: 'lone_clr_portrait',
+    name: 'CLR PORT',
+    assetPath: 'assets/cameras/lone_clr_portrait.json',
+    category: 'nikon',
+    focalLengthLabel: '35mm',
+    premium: false,
+    sortOrder: 29,
+    iconPath: 'assets/thumbnails/cameras/lone_portra_icon.jpg',
+    description: '复刻尼康云创 ClrPortrait_Tsakai：清透冷白肤色、柔润高光与通透日系人像。',
+  ),
+  CameraEntry(
     id: 'bw_classic',
     name: '黑白经典',
     assetPath: 'assets/cameras/bw_classic.json',
@@ -125,7 +158,7 @@ const List<CameraEntry> kAllCameras = [
     tags: ['胶片', '柯达暖调', '日常'],
   ),
   CameraEntry(
-    id: 'fqs',
+    id:
     name: 'FQS',
     assetPath: 'assets/cameras/fqs.json',
     category: 'film',
@@ -137,7 +170,7 @@ const List<CameraEntry> kAllCameras = [
     tags: ['胶片', '日系', '清冷', '富士'],
   ),
   CameraEntry(
-    id: 'fxn_r',
+    id:
     name: 'FXN-R',
     assetPath: 'assets/cameras/fxn_r.json',
     category: 'film',
@@ -199,7 +232,7 @@ const List<CameraEntry> kAllCameras = [
     tags: ['CCD', '暖白', '通透', '数码'],
   ),
   CameraEntry(
-    id: 'ccd_r',
+    id:
     name: 'CCD R',
     assetPath: 'assets/cameras/ccd_r.json',
     category: 'ccd',

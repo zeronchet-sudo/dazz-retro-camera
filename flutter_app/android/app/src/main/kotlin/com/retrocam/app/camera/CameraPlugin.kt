@@ -367,6 +367,24 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
         rendererReadyLatch = latch
 
         val previewBuilder = Preview.Builder()
+        // 开启硬件光学防抖（OIS）、关闭易产生果冻畸变的电子裁切防抖（EIS），并稳定室内预览帧率
+        try {
+            val previewExtender = Camera2Interop.Extender(previewBuilder)
+            previewExtender.setCaptureRequestOption(
+                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE,
+                CaptureRequest.LENS_OPTICAL_STABILIZATION_MODE_ON
+            )
+            previewExtender.setCaptureRequestOption(
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE,
+                CaptureRequest.CONTROL_VIDEO_STABILIZATION_MODE_OFF
+            )
+            previewExtender.setCaptureRequestOption(
+                CaptureRequest.CONTROL_AE_TARGET_FPS_RANGE,
+                android.util.Range(24, 30)
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "preview OIS/FPS interop failed: ${e.message}")
+        }
         val targetPreviewSize = when (currentPreviewResolution) {
             "1080p" -> Size(1920, 1080)
             else -> Size(1280, 720)
@@ -1644,11 +1662,25 @@ class CameraPlugin : FlutterPlugin, MethodChannel.MethodCallHandler, ActivityAwa
     }
 
     private fun handleSetExposure(call: MethodCall, result: MethodChannel.Result) {
+        val cam = camera
+        if (cam == null) {
+            result.success(null)
+            return
+        }
         val ev = call.argument<Double>("ev") ?: 0.0
         try {
-            camera?.cameraControl?.setExposureCompensationIndex(ev.toInt())
-            result.success(null)
+            val expState = cam.cameraInfo.exposureState
+            val step = expState.exposureCompensationStep.toDouble()
+            val range = expState.exposureCompensationRange
+            val index = if (step > 0.0) {
+                kotlin.math.round(ev / step).toInt().coerceIn(range.lower, range.upper)
+            } else {
+                ev.toInt().coerceIn(range.lower, range.upper)
+            }
+            cam.cameraControl.setExposureCompensationIndex(index)
+            result.success(index)
         } catch (e: Exception) {
+            Log.w(TAG, "setExposure($ev) failed: ${e.message}")
             result.error("EXPOSURE_FAILED", e.message, null)
         }
     }

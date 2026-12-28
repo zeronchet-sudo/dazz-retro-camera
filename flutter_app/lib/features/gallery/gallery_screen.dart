@@ -13,6 +13,8 @@ import 'package:photo_view/photo_view_gallery.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:video_player/video_player.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../router/app_router.dart';
 import '../../models/camera_registry.dart';
 import '../../core/l10n.dart';
 import '../image_edit/image_edit_screen.dart';
@@ -706,7 +708,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
             bottom: MediaQuery.of(context).padding.bottom + 24,
             left: 24,
             child: GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
+              onTap: _backToCamera,
               child: Container(
                 width: 56,
                 height: 56,
@@ -725,6 +727,14 @@ class _GalleryScreenState extends State<GalleryScreen> {
     );
   }
 
+  void _backToCamera() {
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    } else {
+      context.go(AppRoutes.camera);
+    }
+  }
+
   Widget _buildAppBar() {
     return SafeArea(
       bottom: false,
@@ -735,7 +745,7 @@ class _GalleryScreenState extends State<GalleryScreen> {
             IconButton(
               icon: const Icon(Icons.arrow_back_ios,
                   color: Colors.white, size: 20),
-              onPressed: () => Navigator.of(context).pop(),
+              onPressed: _backToCamera,
             ),
             Expanded(
               child: GestureDetector(

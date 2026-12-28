@@ -1089,8 +1089,9 @@ class CapturePipeline {
 
     if (ratioOpt == null) return Rect.fromLTWH(0, 0, w, h);
 
-    final portraitRatio =
-        ratioOpt.width.toDouble() / ratioOpt.height.toDouble();
+    final rawRatio = ratioOpt.width.toDouble() / ratioOpt.height.toDouble();
+    // 归一化为竖幅基准（<= 1.0）：竖握永远出竖幅（3:4/2:3），横握永远出横幅（4:3/3:2），1:1 不变。
+    final portraitRatio = rawRatio > 1.0 ? 1.0 / rawRatio : rawRatio;
     final targetRatio = preferLandscapeOutput && portraitRatio != 1.0
         ? 1.0 / portraitRatio
         : portraitRatio;
